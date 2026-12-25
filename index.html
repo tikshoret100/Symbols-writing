@@ -1133,6 +1133,7 @@ function pickSymbolId(data, word){
 }
 async function lookupSymbol(word){
   if(symbolCache.has(word)) return symbolCache.get(word);
+  try{const saved=JSON.parse(localStorage.getItem('symCache')||'{}');if(saved[word]){symbolCache.set(word,saved[word]);return saved[word];}}catch(e){}
   if(symbolApiDown) return null;
   try{
     const r = await fetch('https://api.arasaac.org/v1/pictograms/he/search/' + encodeURIComponent(word));
@@ -1142,6 +1143,7 @@ async function lookupSymbol(word){
     const id = pickSymbolId(found, word) || (found[0] && found[0]._id);
     const url = id ? symbolUrlFor(id) : null;
     symbolCache.set(word, url);
+    try{if(url){const saved=JSON.parse(localStorage.getItem('symCache')||'{}');saved[word]=url;localStorage.setItem('symCache',JSON.stringify(saved));}}catch(e){}
     return url;
   }catch(e){ return null; }
 }
@@ -2063,6 +2065,9 @@ button.confirm{background:var(--accent-dark);color:#fff}button.confirm:disabled{
 #stage.kb{bottom:0}#stage.kb #sugList{padding-bottom:50vh}
 .sw{display:flex;border:2px solid var(--accent-dark);border-radius:20px;overflow:hidden;flex:none}.sw button{font:inherit;border:0;background:#fff;color:var(--ink);padding:8px 14px}.sw button.on{background:var(--accent-dark);color:#fff}
 .oprow .row{flex:1;margin:0;width:auto}
+.swatch{width:44px;height:44px;border-radius:50%;border:2px solid #888;font-size:1.2rem;color:#000}
+.ghost{position:fixed;z-index:200;transform:translate(-50%,-60%) scale(1.1);pointer-events:none;box-shadow:0 10px 24px rgba(0,0,0,.35);opacity:.95}
+.drag.target{outline:5px solid #1e6fd9}
 </style>
 <script>
 (()=>{
@@ -2109,7 +2114,8 @@ NEXT._v=Object.values(VERBS).flat().join(' ');
 const show=t=>getGender()==='f'?t.split(' ').map(w=>FIRST_PERSON_F[w]||w).join(' '):t;
 const say=t=>speak(vocalize(show(t)));
 const isBlocked=w=>blocked.some(b=>[b,'ה'+b,'ו'+b,'ל'+b].map(normFinal).includes(normFinal(w)));
-const vocabOf=t=>vocab.find(v=>v.text===t)||vocab.find(v=>v.forms?.includes(t));
+const isCustom=v=>!!(v.custom||v.image||(v.symbolUrl&&!v.symbolAuto)||(v.icon&&(v.noSymbol||String(v.id)[0]==='c'||(String(v.id)[0]==='d'&&DEFAULT_VOCAB[+v.id.slice(1)]?.text===v.text&&DEFAULT_VOCAB[+v.id.slice(1)].icon!==v.icon))));
+const vocabOf=t=>vocab.find(v=>v.text===t&&isCustom(v))||vocab.find(v=>v.text===t)||vocab.find(v=>v.forms?.includes(t));
 function pool(){
  const m=new Map();
  const add=(t,g,saved)=>{if(isBlocked(t)||OPENERS.includes(t)&&t!=='אפשר')return;const o=m.get(t)||{t,g:[],saved:false};if(g)o.g.push(g);o.saved=o.saved||saved;m.set(t,o);};
@@ -2146,11 +2152,12 @@ function rank(input){
  return [...head,...list.filter(o=>!head.includes(o))].slice(0,40);
 }
 function picture(t,box){
+ const op_=openers.find(x=>x.t===t);if(op_){opSym(box,op_);return;}
  const v=vocabOf(t)||{}, icon=v.icon||guessIcon(t), own=itemImageSrc(v);
  const img=src=>{const i=el('img');i.src=src;i.alt='';box.firstChild.replaceWith(i);};
  box.prepend(el('i','',icon));
  if(own)img(own);
- else if(autoSymbolsOn()&&!v.noSymbol&&!['את','של','ש','לי'].includes(t))lookupSymbol(t).then(u=>{if(u&&box.firstChild)img(u)});
+ else if(autoSymbolsOn()&&!v.noSymbol&&!(v.icon&&isCustom(v))&&!['את','של','ש','לי'].includes(t))lookupSymbol(t).then(u=>{if(u&&box.firstChild)img(u)});
 }
 const card=(t,cls,label,fn)=>{const b=el('button',cls);b.type='button';b.append(el('span','',label));picture(t,b);b.onclick=fn;return b;};
 const main=$('mainView'), wrap=typeInput.parentElement;
@@ -2183,15 +2190,15 @@ const loadOpeners=()=>load('heAacOpeners_v1',OPENERS.map(t=>({t})));
 let openers=loadOpeners();
 function opSym(b,o){
  if(load('heAacOpNoSym',false))return;
- const D={'אני רוצה':['🙋','רוצה'],'אני לא רוצה':['🙅','לא'],'יש לי בעיה':['⚠️','בעיה'],'אני מרגיש':['🙂','רגשות'],'יש לי שאלה':['❓','שאלה'],'אני רוצה לספר מה קרה':['🗣️','לספר'],'אפשר':['🙏','בבקשה'],'אני חושב ש':['🤔','לחשוב'],'לא הבנתי':['😕','לא מבין']}[o.t];
+ const D={'אני רוצה':['🤲'],'אני לא רוצה':['🙅','לא'],'יש לי בעיה':['⚠️','בעיה'],'אני מרגיש':['🙂','רגשות'],'יש לי שאלה':['❓','שאלה'],'אני רוצה לספר מה קרה':['🗣️','לספר'],'אפשר':['🙏','בבקשה'],'אני חושב ש':['🤔','לחשוב'],'לא הבנתי':['😕','לא מבין']}[o.t];
  const img=src=>{const im=el('img');im.src=src;im.alt='';return im;};
  const own=o.image||o.symbolUrl;if(own){b.prepend(img(own));return;}
  const icon=o.icon||(!o.noSymbol&&D?.[0]);if(!icon)return;const i=el('i','',icon);b.prepend(i);
- if(!o.icon&&D&&autoSymbolsOn())lookupSymbol(D[1]).then(u=>{if(u)i.replaceWith(img(u));});
+ if(!o.icon&&D?.[1]&&autoSymbolsOn())lookupSymbol(D[1]).then(u=>{if(u)i.replaceWith(img(u));});
 }
 function gridCfg(){return load('heAacGrid',{cols:3,rows:3});}
 function place(){const {cols,rows}=gridCfg(), used=new Set();openers.forEach(o=>{if(o.pos===undefined||used.has(o.pos)){let k=0;while(used.has(k)||openers.some(x=>x.pos===k))k++;o.pos=k;}used.add(o.pos);});return {cols,n:Math.max(rows,Math.ceil((Math.max(-1,...used)+1)/cols))*cols};}
-function renderOps(){openers.forEach(o=>{if(o.next)NEXT[o.t]=o.next;});ops.innerHTML='';const {cols,n}=place();ops.style.cssText='display:grid;gap:8px;grid-template-columns:repeat('+cols+',1fr)';for(let k=0;k<n;k++){const o=openers.find(x=>x.pos===k);if(!o||o.hidden){ops.append(el('div'));continue;}const {t,icon}=o;const b=el('button','op',show(t));b.type='button';opSym(b,o);b.style.fontSize=localStorage.getItem('heAacOpSize')||'1.2rem';b.onclick=()=>{words.splice(at??words.length,0,{t,opener:true});if(at!==null)at++;say(t);typeInput.value='';open=true;draw();typeInput.focus({preventScroll:true});requestAnimationFrame(fit);};ops.append(b);}}
+function renderOps(){openers.forEach(o=>{if(o.next)NEXT[o.t]=o.next;});ops.innerHTML='';const {cols,n}=place();ops.style.cssText='display:grid;gap:8px;grid-template-columns:repeat('+cols+',1fr)';for(let k=0;k<n;k++){const o=openers.find(x=>x.pos===k);if(!o||o.hidden){ops.append(el('div'));continue;}const {t,icon}=o;const b=el('button','op',show(t));b.type='button';opSym(b,o);if(o.bg){b.style.background=o.bg;b.style.color='#000';}b.style.fontSize=localStorage.getItem('heAacOpSize')||'1.2rem';b.onclick=()=>{words.splice(at??words.length,0,{t,opener:true});if(at!==null)at++;say(t);typeInput.value='';open=true;draw();typeInput.focus({preventScroll:true});requestAnimationFrame(fit);};ops.append(b);}}
 renderOps();
 function drawList(){
  const q=typeInput.value.trim();list.innerHTML='';list.scrollTop=0;
@@ -2249,7 +2256,7 @@ fs.append(ta,el('div','small-note','מילון ההצעות: FrequencyWords מא
 const panel=document.querySelector('#settingsOverlay .panel'), ov=$('settingsOverlay');
 const keys=()=>Object.keys(localStorage).filter(k=>k.startsWith('heAac'));
 const snap=()=>JSON.stringify(keys().sort().map(k=>[k,localStorage.getItem(k)]));
-let base='', undo=null, sort='time', filter='all';
+let base='', undo=null, sort='used', filter='all';
 function restore(x){keys().forEach(k=>localStorage.removeItem(k));JSON.parse(x).forEach(([k,v])=>localStorage.setItem(k,v));
  vocab=loadVocab();clean();Object.assign(use,{uni:{},bi:{},fix:{}},load('heAacUse_v2',{}));blocked=load('heAacBlocked_v1',[]);ta.value=blocked.join(', ');openers=loadOpeners();renderOps();renderVocabList();}
 const btn=(t,fn,cls='op')=>{const b=el('button',cls,t);b.type='button';b.onclick=fn;return b;};
@@ -2263,7 +2270,7 @@ function win(title,nodes,onClose){
 const tools2=el('div','chips'), acts=el('div','chips'), isBase=v=>String(v.id).startsWith('d');
 let picking=false, shown=[];const chosen=new Set();
 const drop=(label,opts,set)=>{const l=el('label','',label+' '), d=el('select','op');opts.forEach(([v,t])=>d.append(new Option(t,v)));d.onchange=()=>{set(d.value);chosen.clear();renderVocabList();};l.append(d);tools2.append(l);};
-drop('מיון לפי',[['time','סדר ההוספה'],['abc','א״ב']],v=>sort=v);
+drop('מיון לפי',[['used','אחרונות שהיו בשימוש'],['time','אחרונות שנוספו'],['abc','א״ב']],v=>sort=v);
 drop('אוצר מילים להצגה',[['all','הכל'],['base','אוצ"מ ראשוני, מוגדר אוטומטית'],['mine','מילים שנוספו על ידי המשתמש']],v=>filter=v);
 const pickB=btn('בחירת תאים',()=>{picking=!picking;chosen.clear();renderVocabList();});
 const allB=btn('',()=>{const every=shown.every(v=>chosen.has(v.id));shown.forEach(v=>every?chosen.delete(v.id):chosen.add(v.id));renderVocabList();});
@@ -2273,7 +2280,7 @@ acts.append(pickB,allB,delB,undoB);
 renderVocabList=()=>{
  const q=searchVocab.value.trim();
  shown=vocab.filter(v=>v.text.includes(q)&&(filter==='all'||(filter==='base')===isBase(v)));
- shown.sort((a,b)=>sort==='abc'?a.text.localeCompare(b.text,'he'):itemTime(b)-itemTime(a));
+ shown.sort((a,b)=>sort==='abc'?a.text.localeCompare(b.text,'he'):(sort==='used'&&(b.lastUsed||0)-(a.lastUsed||0))||itemTime(b)-itemTime(a));
  pickB.textContent=picking?'סיום בחירה':'בחירת תאים';allB.hidden=delB.hidden=!picking;undoB.hidden=!undo;
  allB.textContent=shown.length&&shown.every(v=>chosen.has(v.id))?'בטל הכל':'בחר הכל';delB.textContent='🗑 מחק ('+chosen.size+')';
  vocabListEl.innerHTML='';
@@ -2300,7 +2307,7 @@ item('הוספת מילה',()=>openWord());
 item('ביטויים פותחים',editOpeners);
 item('מילים חסומות',()=>win('מילים חסומות',[fs]));
 item('היסטוריית משפטים',showHist);
-item('גיבוי והעברה',()=>win('גיבוי',[back_]));
+let item_backup;item('גיבוי והעברה',()=>item_backup());
 toggle('סמלים אוטומטיים',autoBox);
 const lock=el('input');lock.type='checkbox';lock.onchange=()=>keep('heAacLock_v1',lock.checked);
 toggle('נעל מצב עריכה',lock);
@@ -2377,8 +2384,9 @@ const picIn=(o,box)=>{const src=o.image||o.symbolUrl;if(src){const i=el('img');i
 /* symbol chooser */
 function sym(o,text){
  const d=el('div'), pv=el('div','pv'), acts_=el('div','chips'), area=el('div','chips');
- const paint=()=>{pv.innerHTML='';picIn(o,pv);};
- const set=(k,v)=>{delete o.image;delete o.symbolUrl;o.icon='';o.symbolAuto=false;o.noSymbol=k==='icon'||!v;if(v)o[k]=v;paint();area.innerHTML='';};
+ const paint=()=>{pv.innerHTML='';picIn(o,pv);const kind=o.image?'תמונה מהגלריה או מהמצלמה':o.symbolUrl?'סמל ממאגר ARASAAC':o.icon?'אימוג׳י':o.noSymbol?'ללא סמל':'סמל אוטומטי';pv.append(el('div','small-note','הסמל הנוכחי: '+kind));
+   if(!o.image&&!o.symbolUrl&&!o.noSymbol&&autoSymbolsOn()&&text())lookupSymbol(text()).then(u=>{if(u&&!o.custom){const im=el('img');im.src=u;pv.querySelector('i')?.remove();pv.prepend(im);}});};
+ const set=(k,v)=>{o.custom=!!v;delete o.image;delete o.symbolUrl;o.icon='';o.symbolAuto=false;o.noSymbol=k==='icon'||!v;if(v)o[k]=v;paint();area.innerHTML='';};
  const file=cap=>{const f=el('input');f.type='file';f.accept='image/*';if(cap)f.setAttribute('capture','environment');f.onchange=async()=>{const c=f.files[0]&&await openImageEditor(f.files[0]);if(c)set('image',canvasToDataUrl(c,getRemoveBg()));};f.click();};
  acts_.append(btn('😀 אימוג׳י',()=>{area.innerHTML='';const i=el('input');i.placeholder='או הקלידו אימוג׳י';i.onchange=()=>set('icon',i.value.trim());
    area.append(i,...'😀 😊 😢 😠 😨 😴 🤒 🤕 ❓ ❗ ✋ 👍 👎 🙏 🤝 💬 🆘 🍎 🍌 🍕 🍞 🍫 🍦 💧 🥤 🚽 🛌 🏠 🏫 🌳 ⚽ 🎨 🎵 📚 💻 📱 🐶 🐱 🚗 🚌 👩 👨 👧 👦 👵 👴 ❤️ ⭐ ☀️ 🌧️'.split(' ').map(e=>btn(e,()=>set('icon',e))));}),
@@ -2386,9 +2394,10 @@ function sym(o,text){
   btn('🔎 מאגר הסמלים ARASAAC',()=>{area.innerHTML='';const q=el('input'),res=el('div','chips');q.type='search';q.value=text();q.style.cssText='width:100%;font:inherit;padding:8px';
    const run=async()=>{res.textContent='מחפש...';const ids=await searchSymbolIds(q.value.trim());res.textContent=ids?.length?'':'לא נמצאו סמלים, או שאין חיבור';(ids||[]).slice(0,30).forEach(id=>{const b=el('button','pick'),im=el('img');b.type='button';im.src=symbolUrlFor(id);im.alt='';b.append(im);b.onclick=()=>set('symbolUrl',symbolUrlFor(id));res.append(b);});};
    q.onkeydown=e=>{if(e.key==='Enter')run();};area.append(q,btn('חיפוש',run),res);run();}),
-  btn('🌐 חיפוש באינטרנט',()=>{window.open('https://www.google.com/search?tbm=isch&q='+encodeURIComponent(text()));area.textContent='שומרים את התמונה לגלריה, ואז בוחרים ״מהגלריה״.';}),
+  btn('🌐 חיפוש באינטרנט',()=>{area.innerHTML='';const a=el('a','op','פתיחת חיפוש תמונות: '+text());a.target='_blank';a.rel='noopener';a.href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(text());
+   area.append(el('p','','1. פותחים את החיפוש. 2. לוחצים לחיצה ארוכה על תמונה ושומרים אותה לגלריה. 3. חוזרים לכאן ובוחרים ״מהגלריה״.'),a);}),
   btn('הסרת סמל',()=>set('icon','')));
- paint();d.append(pv,el('b','lbl','בחירת סמל'),acts_,area);return d;
+ paint();d.append(pv,el('b','lbl','בחירת סמל'),el('div','small-note','לחיצה על אחת האפשרויות פותחת בחירת סמל דרכה.'),acts_,area);return d;
 }
 function inflect(w){
  const b=normFinal(w), st=[b], out=[];if(b.endsWith('ה'))st.push(b.slice(0,-1));
@@ -2404,7 +2413,8 @@ function openWord(it){
  const extra=el('div','chips');nf.placeholder='הטיה נוספת';extra.append(nf,btn('＋',()=>{if(nf.value.trim()){o.forms.push(nf.value.trim());nf.value='';paint();}}));extra.hidden=!o.forms.length;paint();
  const c=win(it?'עריכת מילה':'הוספת מילה',[el('b','lbl','המילה'),t,sym(o,()=>t.value.trim()),more,fl,extra,btn('שמור',()=>{
   if(!t.value.trim())return;undo=snap();o.text=t.value.trim();
-  delete o.pending;if(it){delete it.pending;delete it.image;delete it.symbolUrl;Object.assign(it,o);}else vocab.push({...o,id:'c'+Date.now(),added:Date.now(),category:'other',keywords:[],priority:3});
+  delete o.pending;const twin=!it&&vocab.find(v=>v.text===o.text);if(twin)it=twin,delete o.id,delete o.added;
+  if(it){delete it.pending;delete it.image;delete it.symbolUrl;Object.assign(it,o);}else vocab.push({...o,id:'c'+Date.now(),added:Date.now(),category:'other',keywords:[],priority:3});
   saveVocab(vocab);c();renderVocabList();},'save-btn big')]);
 }
 /* row edit opens the editor; long press on the bin starts multi-select */
@@ -2415,12 +2425,12 @@ vocabListEl.addEventListener('contextmenu',e=>e.preventDefault());
 /* openers: shown as in the app, drag to reorder */
 function editOpeners(){
  const grid=el('div','chips'), save=()=>{keep('heAacOpeners_v1',openers);renderOps();paint();};let hiding=false;
- function one(o){const c=win('עריכת ביטוי',(()=>{const x={...o},t=el('input');t.value=x.t;const more=el('textarea');more.style.width='100%';const def=NEXT[o.t]||'';more.value=def;return [t,sym(x,()=>t.value),el('b','lbl','מילים שיוצעו אחרי הביטוי'),more,btn('שמור',()=>{if(more.value!==def)x.next=more.value.replace(/,/g,' ').split(/\s+/).filter(Boolean).join(' ');x.t=t.value.trim()||o.t;delete o.image;delete o.symbolUrl;Object.assign(o,x);c();save();},'save-btn big')];})());}
+ function one(o){const c=win('עריכת ביטוי',(()=>{const x={...o},t=el('input');t.value=x.t;const more=el('textarea');more.style.width='100%';const def=NEXT[o.t]||'';more.value=def;const sw_=el('div','chips');const paintC=()=>{sw_.innerHTML='';['','#ffd6d6','#ffe8c2','#fff6b8','#d9f2d0','#d4e8fb'].forEach(col=>{const k=btn(x.bg===col||(!x.bg&&!col)?'✓':'',()=>{x.bg=col;paintC();},'swatch');k.style.background=col||'#fff';sw_.append(k);});};paintC();return [t,sym(x,()=>t.value),el('b','lbl','צבע רקע'),sw_,el('b','lbl','מילים שיוצעו אחרי הביטוי'),more,btn('שמור',()=>{if(more.value!==def)x.next=more.value.replace(/,/g,' ').split(/\s+/).filter(Boolean).join(' ');x.t=t.value.trim()||o.t;delete o.image;delete o.symbolUrl;Object.assign(o,x);c();save();},'save-btn big')];})());}
  function paint(){const {cols,n}=place();grid.innerHTML='';grid.style.cssText='display:grid;gap:6px;grid-template-columns:repeat('+cols+',1fr)';
-  for(let k=0;k<n;k++){const o=openers.find(x=>x.pos===k);const b=el('button','op drag'+(!o?' empty':o.hidden?' off':''),o?show(o.t):'');b.type='button';b.k=k;if(o){b.style.fontSize=localStorage.getItem('heAacOpSize')||'1.2rem';opSym(b,o);
-   b.onpointerdown=e=>{let moved=false,to=null;
-    const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<8)return;moved=true;b.classList.add('dragging');to?.classList.remove('target');to=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.drag');if(to===b)to=null;to?.classList.add('target');};
-    const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+  for(let k=0;k<n;k++){const o=openers.find(x=>x.pos===k);const b=el('button','op drag'+(!o?' empty':o.hidden?' off':''),o?show(o.t):'');b.type='button';b.k=k;if(o){b.style.fontSize=localStorage.getItem('heAacOpSize')||'1.2rem';opSym(b,o);if(o.bg){b.style.background=o.bg;b.style.color='#000';}
+   b.onpointerdown=e=>{let moved=false,to=null,ghost=null;const html=b.innerHTML;
+    const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<8)return;moved=true;if(!ghost){ghost=b.cloneNode(true);ghost.classList.add('ghost');ghost.style.width=b.offsetWidth+'px';document.body.append(ghost);b.classList.add('dragging');}ghost.style.left=ev.clientX+'px';ghost.style.top=ev.clientY+'px';to?.classList.remove('target');to=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.drag');if(to===b)to=null;to?.classList.add('target');b.innerHTML=to?to.innerHTML:html;};
+    const up=ev=>{ghost?.remove();removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
      if(ev.type!=='pointerup'){paint();return;}
      if(!moved){if(hiding){o.hidden=!o.hidden;save();}else one(o);return;}
      if(to){const other=openers.find(x=>x.pos===to.k);if(other)other.pos=o.pos;o.pos=to.k;save();}else paint();};
@@ -2457,6 +2467,41 @@ back_.append(el('hr'),el('h4','','כל האפליקציה, כל המשתמשים
  const g=el('div','group');g.style.borderColor=col;const h=el('h3','',title);h.style.background=col;g.append(h);
  items.forEach(([start,icon])=>{const row=[...menu.querySelectorAll('.row')].find(r=>r.textContent.startsWith(start));if(!row)return;const t=row.querySelector('span')||row;t.textContent=icon+' '+t.textContent;g.append(row);});
  menu.append(g);});
+/* one user's full backup, merged on import */
+const userData=id=>new Map(id===U.cur?own().map(k=>[k,localStorage.getItem(k)]):load('heProf_'+id,[]));
+const J=(m,k,d)=>{try{return JSON.parse(m.get(k))??d}catch(e){return d}};
+function mergeData(a,b){
+ const m=new Map(a);b.forEach((v,k)=>{if(!m.has(k))m.set(k,v);});
+ const put=(k,v)=>m.set(k,JSON.stringify(v)), words=new Map();
+ [...J(a,'heAacVocab_v1',[]),...J(b,'heAacVocab_v1',[])].forEach(v=>{const o=words.get(v.text);
+  if(!o)words.set(v.text,{...v,id:[...words.values()].some(x=>x.id===v.id)?v.id+'_'+words.size:v.id});
+  else{const keepNew=isCustom(v)&&!isCustom(o);words.set(v.text,{...o,...(keepNew?v:{}),id:o.id,lastUsed:Math.max(o.lastUsed||0,v.lastUsed||0)});}});
+ if(words.size)put('heAacVocab_v1',[...words.values()]);
+ const x=J(a,'heAacUse_v2',{}), y=J(b,'heAacUse_v2',{}), u={uni:{...x.uni},bi:{...x.bi},fix:{...y.fix,...x.fix}};
+ for(const k in y.uni)u.uni[k]=Math.max(u.uni[k]||0,y.uni[k]);
+ for(const p in y.bi){u.bi[p]={...u.bi[p]};for(const k in y.bi[p])u.bi[p][k]=Math.max(u.bi[p][k]||0,y.bi[p][k]);}
+ put('heAacUse_v2',u);
+ put('heAacHist_v1',[...new Map([...J(a,'heAacHist_v1',[]),...J(b,'heAacHist_v1',[])].map(h=>[h.d+h.s,h])).values()].sort((p,q)=>q.d-p.d).slice(0,200));
+ ['heAacSent_v1','heAacBlocked_v1'].forEach(k=>put(k,[...new Set([...J(a,k,[]),...J(b,k,[])])]));
+ return m;
+}
+function userBackup(){
+ const pick=el('select','op');U.list.forEach(u=>pick.append(new Option(u.name,u.id)));pick.value=U.cur;
+ const out=btn('שמירת המשתמש לקובץ',()=>{const u=U.list.find(x=>x.id===pick.value), a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'heAacUser',name:u.name,data:[...userData(u.id)]})],{type:'application/json'}));a.download='aac-'+u.name+'.json';a.click();});
+ const inp=btn('מיזוג משתמש מקובץ',()=>{const f=el('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{let d;try{d=JSON.parse(await f.files[0].text());}catch(e){}
+  if(d?.app!=='heAacUser')return alert('זה לא קובץ של משתמש');
+  const same=U.list.find(u=>u.name===d.name), id=same?same.id:'u'+Date.now();
+  const c=win(same?'למזג לתוך '+d.name+'?':'להוסיף את המשתמש '+d.name+'?',[btn('אישור',()=>{
+   const m=same?mergeData(userData(id),new Map(d.data)):new Map(d.data);
+   try{if(id===U.cur){m.forEach((v,k)=>{if(k.startsWith('heAac'))localStorage.setItem(k,v);});location.reload();}
+    else{localStorage.setItem('heProf_'+id,JSON.stringify([...m]));if(!same){U.list.push({id,name:d.name});saveU();}c();alert('בוצע');}}
+   catch(e){alert('אין מספיק מקום בדפדפן');}})]);};f.click();});
+ return [el('hr'),el('h4','','משתמש אחד, כולל זיכרון'),el('div','small-note','״מיזוג״ מוסיף למשתמש בעל אותו שם בלי למחוק. אם אין כזה, נוצר משתמש חדש.'),pick,out,inp];
+}
+item_backup=()=>{const d=el('div');d.append(...userBackup());win('גיבוי',[back_,d]);};
+/* load symbols ahead of time, a little at a time */
+const ahead=[...new Set([...vocab.map(v=>v.text),...Object.values(G).flat()])];
+if(autoSymbolsOn()&&!navigator.userAgent.includes('jsdom'))setTimeout(function next(){const t=ahead.shift();if(!t)return;lookupSymbol(t).then(u=>{if(u)new Image().src=u;}).finally(()=>setTimeout(next,200));},3000);
 draw();
 })();
 </script>
