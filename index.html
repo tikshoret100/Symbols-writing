@@ -1,0 +1,2438 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>כתיבה גלובלית</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F6F8F8;
+    --surface:#FFFFFF;
+    --ink:#1F2A2A;
+    --muted:#5A6B6B;
+    --accent:#2F7A78;
+    --accent-dark:#215856;
+    --accent-soft:#E4F0EF;
+    --border:#DCE4E3;
+    --focus:#1F2A2A;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; min-height:100%;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Heebo', 'Segoe UI', Arial, sans-serif;
+    -webkit-tap-highlight-color:transparent;
+  }
+  body{
+    display:flex; justify-content:center;
+    padding:20px 16px 40px;
+  }
+  .app{
+    width:100%; max-width:880px;
+  }
+
+  /* ---------- header ---------- */
+  .top-bar{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:18px;
+  }
+  .brand{
+    font-size:1rem; font-weight:600; color:var(--muted);
+    letter-spacing:0.02em;
+  }
+  .settings-btn{
+    background:var(--surface);
+    border:2px solid var(--border);
+    color:var(--muted);
+    border-radius:14px;
+    width:52px; height:52px;
+    font-size:1.5rem;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+  }
+  .settings-btn:focus-visible, button:focus-visible, .card:focus-visible, input:focus-visible{
+    outline:3px solid var(--focus); outline-offset:2px;
+  }
+
+  h1.title{
+    font-size:2.1rem;
+    font-weight:800;
+    text-align:center;
+    margin:8px 0 26px;
+    line-height:1.3;
+  }
+
+  /* ---------- input ---------- */
+  .input-wrap{ margin-bottom:26px; }
+  input#typeInput{
+    width:100%;
+    font-family:inherit;
+    font-size:1.6rem;
+    font-weight:500;
+    padding:20px 22px;
+    border-radius:20px;
+    border:3px solid var(--border);
+    background:var(--surface);
+    color:var(--ink);
+    text-align:right;
+  }
+  input#typeInput::placeholder{ color:#98A6A5; }
+  input#typeInput:focus{ border-color:var(--accent); }
+
+  /* ---------- section labels ---------- */
+  .section-label{
+    font-size:1.15rem;
+    font-weight:600;
+    color:var(--muted);
+    margin:4px 2px 14px;
+  }
+
+  /* ---------- card grid ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(230px, 1fr));
+    gap:16px;
+  }
+  .card{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    background:var(--surface);
+    border:2px solid var(--border);
+    border-right:8px solid var(--cat-color, var(--accent));
+    border-radius:18px;
+    padding:18px 20px;
+    min-height:96px;
+    cursor:pointer;
+    text-align:right;
+    font-family:inherit;
+  }
+  :root{ color-scheme:light; }
+  .card{ touch-action:manipulation; color:var(--ink); }
+  .card .label{ color:var(--ink); }
+  @media (hover:hover){ .card:hover{ background:var(--cat-tint, var(--accent-soft)); } }
+  .card:active{ background:var(--cat-tint, var(--accent-soft)); }
+  .card:active{ transform:scale(0.98); }
+  .card .icon{
+    flex:0 0 auto;
+    width:56px; height:56px;
+    border-radius:14px;
+    background:var(--cat-tint, var(--accent-soft));
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.9rem;
+  }
+  .card .label{
+    font-size:1.32rem;
+    font-weight:600;
+    line-height:1.35;
+  }
+  .card.no-icon .label{ font-size:1.32rem; }
+
+  .empty-hint{
+    color:var(--muted);
+    font-size:1.05rem;
+    padding:10px 4px;
+  }
+
+
+  /* ---------- suggestion dropdown: attached right under the input ---------- */
+  .input-wrap{
+    position:sticky; top:0; z-index:10;
+    background:var(--bg);
+    padding:6px 0 12px;
+    margin-bottom:0;
+  }
+  #suggestionsSection{
+    background:var(--surface);
+    border:3px solid var(--accent);
+    border-radius:20px;
+    padding:12px;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+    max-height:55vh;
+  }
+  #suggestionsSection .sheet-inner{ margin:0; }
+  #suggestGrid{ grid-template-columns:1fr; gap:10px; }
+  #suggestGrid .card{ min-height:84px; }
+  @media (max-height:700px){
+    body.typing .top-bar, body.typing h1.title{ display:none; }
+  }
+
+  /* ---------- communication box (after selection) ---------- */
+  .comm-box{
+    background:var(--surface);
+    border:3px solid var(--accent);
+    border-radius:24px;
+    padding:36px 28px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:18px;
+    text-align:center;
+    margin-bottom:22px;
+  }
+  .comm-box .icon-big{
+    width:96px; height:96px;
+    border-radius:22px;
+    background:var(--accent-soft);
+    display:flex; align-items:center; justify-content:center;
+    font-size:3.2rem;
+  }
+  .comm-box .text-big{
+    font-size:2.1rem;
+    font-weight:700;
+    line-height:1.35;
+  }
+
+  .replay-btn{
+    display:flex; align-items:center; justify-content:center; gap:12px;
+    width:100%;
+    background:var(--accent);
+    color:#fff;
+    border:none;
+    border-radius:18px;
+    padding:20px;
+    font-family:inherit;
+    font-size:1.35rem;
+    font-weight:700;
+    cursor:pointer;
+    margin-bottom:16px;
+  }
+  .replay-btn:active{ background:var(--accent-dark); }
+  .replay-btn .spk{ font-size:1.5rem; }
+
+  .action-row{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+  }
+  .action-btn{
+    font-family:inherit;
+    font-size:1.25rem;
+    font-weight:700;
+    padding:20px;
+    border-radius:18px;
+    cursor:pointer;
+    border:2px solid var(--border);
+    background:var(--surface);
+    color:var(--ink);
+  }
+  .action-btn.primary{
+    background:var(--surface);
+    border:2px solid var(--accent);
+    color:var(--accent-dark);
+  }
+  .action-btn:active{ background:var(--accent-soft); }
+
+  /* ---------- settings modal ---------- */
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(20,30,30,0.55);
+    display:flex; align-items:flex-start; justify-content:center;
+    padding:26px 14px;
+    overflow:auto;
+    z-index:50;
+  }
+  .overlay[hidden]{ display:none; }
+  .panel{
+    background:var(--surface);
+    width:100%; max-width:760px;
+    border-radius:22px;
+    padding:26px 22px 32px;
+  }
+  .panel-header{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:18px;
+  }
+  .panel-header h2{ font-size:1.5rem; margin:0; }
+  .close-btn{
+    background:var(--bg);
+    border:2px solid var(--border);
+    border-radius:12px;
+    width:44px; height:44px;
+    font-size:1.2rem;
+    cursor:pointer;
+  }
+
+  fieldset{
+    border:2px solid var(--border);
+    border-radius:16px;
+    padding:16px;
+    margin:0 0 22px;
+  }
+  legend{ font-weight:700; padding:0 8px; font-size:1.05rem; }
+  .form-row{
+    display:flex; flex-wrap:wrap; gap:12px; margin-bottom:12px;
+  }
+  .form-row > div{ flex:1 1 160px; display:flex; flex-direction:column; gap:6px; }
+  label{ font-size:0.95rem; font-weight:600; color:var(--muted); }
+  input[type=text], select{
+    font-family:inherit;
+    font-size:1.05rem;
+    padding:10px 12px;
+    border-radius:10px;
+    border:2px solid var(--border);
+    background:var(--bg);
+    color:var(--ink);
+  }
+  .checkbox-row{ display:flex; align-items:center; gap:8px; flex:1 1 160px; }
+  .checkbox-row input{ width:20px; height:20px; }
+  .save-btn{
+    font-family:inherit;
+    font-size:1.05rem;
+    font-weight:700;
+    padding:12px 22px;
+    border-radius:12px;
+    border:none;
+    background:var(--accent);
+    color:#fff;
+    cursor:pointer;
+  }
+  .vocab-list{ display:flex; flex-direction:column; gap:10px; }
+  .vocab-item{
+    display:flex; align-items:center; gap:10px;
+    border:2px solid var(--border);
+    border-radius:14px;
+    padding:10px 12px;
+  }
+  .vocab-item .icon-mini{
+    width:38px; height:38px; border-radius:8px;
+    background:var(--accent-soft);
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.2rem; flex:0 0 auto;
+  }
+  .vocab-item .info{ flex:1 1 auto; min-width:0; }
+  .vocab-item .info .txt{ font-weight:700; font-size:1.05rem; }
+  .vocab-item .info .meta{ font-size:0.85rem; color:var(--muted); }
+  .vocab-item .btns{ display:flex; gap:6px; flex:0 0 auto; }
+  .icon-btn{
+    width:38px; height:38px;
+    border-radius:8px;
+    border:2px solid var(--border);
+    background:var(--bg);
+    cursor:pointer;
+    font-size:1rem;
+  }
+  .cat-filter{ margin-bottom:14px; }
+  .vocab-item{ scroll-margin-top:190px; }
+  .more-btn{ margin-top:10px; font-family:inherit; font-size:1rem; font-weight:700; padding:8px 16px; border-radius:12px; border:2px solid var(--border); background:#fff; color:var(--ink); cursor:pointer; display:none; }
+  .save-note{ margin-top:18px; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap; font-size:1rem; color:var(--muted); }
+  .note-btn{ font-family:inherit; font-size:1rem; font-weight:700; padding:10px 16px; border-radius:12px; border:2px solid var(--border); background:#fff; color:var(--ink); cursor:pointer; }
+  .icon img, .icon-big img, .icon-mini img{ width:100%; height:100%; object-fit:contain; border-radius:inherit; display:block; }
+  .card .icon.has-img{ width:64px; height:64px; background:#fff; }
+  .icon-big.has-img{ width:150px; height:150px; background:#fff; }
+  .icon-mini.has-img{ background:#fff; }
+  .img-tools{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .backup-btn{ font-family:inherit; font-size:1rem; font-weight:700; padding:10px 16px; border-radius:12px; border:2px solid var(--accent); background:#fff; color:var(--accent-dark); cursor:pointer; }
+  .small-note{ font-size:0.9rem; color:var(--muted); line-height:1.5; margin:6px 0 12px; }
+  .panel-sticky{ position:-webkit-sticky; position:sticky; top:-26px; z-index:5; background:var(--surface); padding:26px 0 12px; margin:-26px 0 10px; }
+  fieldset{ scroll-margin-top:150px; }
+
+  @media (max-width:480px){
+    h1.title{ font-size:1.7rem; }
+    .comm-box .text-big{ font-size:1.6rem; }
+    .card .label{ font-size:1.15rem; }
+  }
+
+  /* ---------- compact, search-style layout ---------- */
+  h1.title{ font-size:1.6rem; margin:2px 0 12px; }
+  .top-bar{ margin-bottom:6px; }
+  .settings-btn{ width:44px; height:44px; font-size:1.3rem; }
+  .input-wrap{ position:relative; padding:4px 0 8px; }
+  .input-wrap .mag{ position:absolute; right:18px; top:calc(50% - 2px); transform:translateY(-50%); color:var(--muted); pointer-events:none; }
+  input#typeInput{ font-size:1.3rem; padding:12px 18px; padding-right:56px; border-radius:999px; border-width:2px; }
+  .card{ min-height:72px; padding:12px 16px; gap:12px; }
+  .card .icon{ width:44px; height:44px; font-size:1.5rem; border-radius:12px; }
+  .card .label{ font-size:1.2rem; }
+  .section-label{ font-size:1rem; margin:2px 2px 10px; }
+
+  #suggestionsSection{
+    padding:0; border:2px solid var(--border); border-radius:16px;
+    max-height:none; touch-action:pan-y;
+  }
+  #suggestGrid{ gap:0; }
+  #suggestGrid .card{
+    border:none; border-bottom:1px solid var(--border);
+    border-right:5px solid var(--cat-color, var(--accent));
+    border-radius:0; min-height:66px; padding:10px 16px; background:transparent;
+  }
+  #suggestGrid .card:last-child{ border-bottom:none; }
+  .empty-hint{ padding:16px; }
+
+  /* while typing: search bar on top, the list fills the rest and is the only scroller */
+  /* simple and robust: the search bar stays pinned to the top, the list sits right under it and scrolls with the page */
+  .input-wrap{ position:-webkit-sticky; position:sticky; top:0; z-index:30; }
+  #suggestionsSection{ max-height:none !important; overflow:visible; margin-bottom:24px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="top-bar">
+    <span class="brand">מסך תקשורת</span>
+    <button class="settings-btn" id="openSettings" aria-label="הגדרות מורה" title="הגדרות מורה">⚙</button>
+  </div>
+
+  <h1 class="title">מה אני רוצה להגיד?</h1>
+
+  <div id="mainView">
+    <div class="input-wrap">
+      <svg class="mag" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg>
+      <input id="typeInput" type="text" placeholder="התחל לכתוב..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="הקלד כאן">
+    </div>
+
+    <div id="suggestionsSection" style="display:none;" aria-label="הצעות">
+      <div class="sheet-inner">
+        <div class="grid" id="suggestGrid"></div>
+        <div class="empty-hint" id="emptyHint" style="display:none;">לא מצאתי התאמה &mdash; נסה עוד אות אחת</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="commView" style="display:none;">
+    <div class="comm-box">
+      <div class="icon-big" id="commIcon"></div>
+      <div class="text-big" id="commText"></div>
+    </div>
+    <button class="replay-btn" id="replayBtn"><span class="spk">🔊</span> השמע שוב</button>
+    <div class="action-row">
+      <button class="action-btn primary" id="newSentenceBtn">משפט חדש</button>
+      <button class="action-btn" id="editBtn">מחק</button>
+    </div>
+    <div class="save-note" id="saveNote" style="display:none;">
+      <span id="saveNoteText"></span>
+      <button type="button" class="note-btn" id="saveNoteBtn"></button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ================= settings modal ================= -->
+<div class="overlay" id="settingsOverlay" hidden>
+  <div class="panel">
+    <div class="panel-sticky">
+      <div class="panel-header">
+        <h2>הגדרות מורה</h2>
+        <button class="close-btn" id="closeSettings" aria-label="סגור">✕</button>
+      </div>
+      <input type="text" id="searchVocab" placeholder="🔍 חיפוש מילה או משפט באוצר המילים..." autocomplete="off" style="width:100%;font-size:1.15rem;padding:12px 14px;">
+      <div id="settingsMsg" role="status" style="color:var(--accent-dark);font-weight:600;min-height:1.2em;padding-top:6px;"></div>
+    </div>
+
+    <fieldset id="recentFieldset" style="display:none;">
+      <legend>נוספו לאחרונה</legend>
+      <div class="vocab-list" id="recentList"></div>
+      <button type="button" class="more-btn" id="recentMore"></button>
+    </fieldset>
+
+    <fieldset id="usedFieldset" style="display:none;">
+      <legend>בשימוש לאחרונה</legend>
+      <div class="vocab-list" id="usedList"></div>
+      <button type="button" class="more-btn" id="usedMore"></button>
+    </fieldset>
+
+    <button type="button" class="backup-btn" id="toggleAddBtn" style="width:100%;margin-bottom:16px;font-size:1.1rem;padding:14px;">＋ הוספת מילה חדשה</button>
+
+    <fieldset id="addFieldset" style="display:none;">
+      <legend>הוספת מילה / משפט חדש</legend>
+      <div class="form-row">
+        <div style="flex:2 1 220px;">
+          <label for="fText">טקסט</label>
+          <input type="text" id="fText" placeholder="לדוגמה: מוזיקה">
+        </div>
+        <div class="checkbox-row" style="align-self:flex-end;">
+          <input type="checkbox" id="fFreq">
+          <label for="fFreq" style="margin:0;">בשימוש תכוף</label>
+        </div>
+        <div class="checkbox-row" style="align-self:flex-end;">
+          <input type="checkbox" id="fWant">
+          <label for="fWant" style="margin:0;">להוסיף "אני רוצה"</label>
+        </div>
+        <div>
+          <label for="fIcon">אייקון (אימוג'י, לא חובה)</label>
+          <input type="text" id="fIcon" placeholder="🙂" maxlength="4">
+        </div>
+        <div>
+          <label>תמונה / סמל (לא חובה)</label>
+          <div class="img-tools">
+            <button type="button" class="backup-btn" id="fCameraBtn">📷 צילום</button>
+            <button type="button" class="backup-btn" id="fGalleryBtn">🖼️ מהגלריה</button>
+            <div class="icon-mini" id="fPreview" style="display:none;"></div>
+            <input type="file" id="fImage" accept="image/*" style="display:none;">
+            <input type="file" id="fCamera" accept="image/*" capture="environment" style="display:none;">
+          </div>
+        </div>
+        <div class="checkbox-row" style="align-self:flex-end;">
+          <input type="checkbox" id="fRemoveBg">
+          <label for="fRemoveBg" style="margin:0;">הסר רקע אוטומטית</label>
+        </div>
+      </div>
+      <button class="save-btn" id="addItemBtn">הוסף</button>
+    </fieldset>
+
+    <fieldset>
+      <legend>מי מדבר/ת?</legend>
+      <div class="img-tools">
+        <label style="display:flex;align-items:center;gap:8px;margin:0;font-size:1.1rem;color:var(--ink);"><input type="radio" name="gender" id="genderM" style="width:22px;height:22px;"> בן (רוצֶה, צריך)</label>
+        <label style="display:flex;align-items:center;gap:8px;margin:0;font-size:1.1rem;color:var(--ink);"><input type="radio" name="gender" id="genderF" style="width:22px;height:22px;"> בת (רוצָה, צריכה)</label>
+      </div>
+      <div class="small-note">משפיע על המשפטים שנאמרים ומוצגים בגוף ראשון, כמו "אני רוצה" ו"אני עייפה". משפטים שפונים למישהו אחר, כמו "תעזור לי", לא משתנים.</div>
+    </fieldset>
+
+    <fieldset>
+      <legend>אוצר מילים קיים</legend>
+      <div class="vocab-list" id="vocabList"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>גיבוי והעברה בין מכשירים</legend>
+      <div class="small-note">"שמירת גיבוי" יוצרת קובץ אחד עם כל אוצר המילים והתמונות מהמכשיר הזה. אפשר לשלוח אותו (מייל, וואטסאפ, AirDrop) ולייבא אותו באייפד אחר, או לשמור אותו כגיבוי.</div>
+      <div class="img-tools">
+        <button type="button" class="backup-btn" id="exportBtn">שמירת גיבוי</button>
+        <button type="button" class="backup-btn" id="importMergeBtn">ייבוא ומיזוג</button>
+        <button type="button" class="backup-btn" id="importReplaceBtn">ייבוא והחלפת הכל</button>
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none;">
+      </div>
+      <div class="small-note">מיזוג: מילים עם אותו טקסט מתעדכנות לפי הקובץ, ומילים אחרות נשארות. החלפת הכל: אוצר המילים במכשיר הזה הופך זהה לקובץ.</div>
+    </fieldset>
+
+    <fieldset>
+      <legend>סמלים אוטומטיים (ניסיוני)</legend>
+      <div class="checkbox-row">
+        <input type="checkbox" id="autoSymToggle">
+        <label for="autoSymToggle" style="margin:0;">חפש סמל ב-ARASAAC למילים בודדות שאין להן תמונה</label>
+      </div>
+      <div class="small-note">פועל רק באתר החי, כשיש חיבור לאינטרנט. החיפוש לפי המילה עלול לבחור סמל לא מתאים, ולכן מילים עם סמל כזה מסומנות "סמל אוטומטי" ברשימה, ואפשר להחליף או להסיר.<br>סמלים: ARASAAC (ממשלת אראגון, ספרד), מאת Sergio Palao, ברישיון CC BY-NC-SA, לשימוש לא מסחרי.</div>
+    </fieldset>
+  </div>
+</div>
+
+<script>
+/* ===================== CATEGORIES ===================== */
+const CATEGORIES = [
+  {id:'food', name:'אוכל', color:'#C98A4B', tint:'#FBF0E3'},
+  {id:'fruitveg', name:'פירות וירקות', color:'#6A9A4B', tint:'#EEF5E7'},
+  {id:'utensils', name:'כלי אוכל', color:'#8C6A4B', tint:'#F3ECE3'},
+  {id:'drink', name:'שתייה', color:'#3E7CB1', tint:'#E7F0F8'},
+  {id:'toilet', name:'שירותים', color:'#7A5EA8', tint:'#F0EAF8'},
+  {id:'help', name:'עזרה', color:'#2F7A78', tint:'#E4F0EF'},
+  {id:'break', name:'הפסקה / מנוחה', color:'#5E8C5A', tint:'#EBF3EA'},
+  {id:'pain', name:'כאב / אי-נוחות', color:'#A85A46', tint:'#F6E9E6'},
+  {id:'emotions', name:'רגשות', color:'#B8944B', tint:'#F8F2E3'},
+  {id:'school', name:'למידה / פעילות', color:'#4B7A9E', tint:'#E9F1F6'},
+  {id:'social', name:'תקשורת חברתית', color:'#6B7A8C', tint:'#EDF0F2'},
+  {id:'other', name:'נוספו אוטומטית', color:'#7A8A8A', tint:'#EEF1F1'},
+];
+const catById = id => CATEGORIES.find(c=>c.id===id);
+
+/* ===================== DEFAULT VOCABULARY ===================== */
+/* priority: lower number = more essential / shown earlier when scores tie */
+const DEFAULT_VOCAB = [
+  // FOOD
+  {text:'לאכול', wantPrefix:true, category:'food', icon:'🍽️', keywords:['אוכל','רעב'], priority:1, frequent:true},
+  {text:'אוכל', category:'food', icon:'🍽️', keywords:[], priority:2, frequent:false},
+  {text:'לחם', category:'food', icon:'🍞', keywords:[], priority:4, frequent:false},
+  {text:'כריך', category:'food', icon:'🥪', keywords:[], priority:4, frequent:false},
+  {text:'פרי', category:'food', icon:'🍎', keywords:[], priority:4, frequent:false},
+  {text:'תפוח', category:'food', icon:'🍎', keywords:[], priority:5, frequent:false},
+  {text:'בננה', category:'food', icon:'🍌', keywords:[], priority:5, frequent:false},
+  {text:'עוגייה', category:'food', icon:'🍪', keywords:['עוגיה'], priority:2, frequent:true},
+  {text:'חטיף', category:'food', icon:'🥨', keywords:[], priority:2, frequent:true},
+  {text:'ארוחת בוקר', category:'food', icon:'🍳', keywords:[], priority:5, frequent:false},
+  {text:'ארוחת צהריים', category:'food', icon:'🍱', keywords:[], priority:5, frequent:false},
+  {text:'אני רעב', category:'food', icon:'🍽️', keywords:['אוכל'], priority:1, frequent:true},
+  {text:'אני לא רוצה לאכול', category:'food', icon:'', keywords:['אוכל'], priority:6, frequent:false},
+  {text:'עוד אוכל', category:'food', icon:'🍽️', keywords:['אוכל'], priority:3, frequent:false},
+  {text:'סלט', category:'food', icon:'🥗', keywords:[], priority:2, frequent:true},
+  {text:'פסטה', category:'food', icon:'🍝', keywords:[], priority:5, frequent:false},
+  {text:'אורז', category:'food', icon:'🍚', keywords:[], priority:5, frequent:false},
+  {text:'ביצה', category:'food', icon:'🥚', keywords:[], priority:5, frequent:false},
+  {text:'גבינה', category:'food', icon:'🧀', keywords:[], priority:5, frequent:false},
+  {text:'יוגורט', category:'food', icon:'', keywords:[], priority:5, frequent:false},
+  {text:'מרק', category:'food', icon:'🍲', keywords:[], priority:5, frequent:false},
+  {text:'פיצה', category:'food', icon:'🍕', keywords:[], priority:5, frequent:false},
+  {text:'שוקולד', category:'food', icon:'🍫', keywords:[], priority:5, frequent:false},
+  {text:'גלידה', category:'food', icon:'🍦', keywords:[], priority:5, frequent:false},
+  {text:'עוגה', category:'food', icon:'🎂', keywords:[], priority:5, frequent:false},
+
+  // FRUITS & VEGETABLES
+  {text:'תפוז', category:'fruitveg', icon:'🍊', keywords:[], priority:5, frequent:false},
+  {text:'ענבים', category:'fruitveg', icon:'🍇', keywords:[], priority:5, frequent:false},
+  {text:'אבטיח', category:'fruitveg', icon:'🍉', keywords:[], priority:5, frequent:false},
+  {text:'מלון', category:'fruitveg', icon:'🍈', keywords:[], priority:5, frequent:false},
+  {text:'תות', category:'fruitveg', icon:'🍓', keywords:[], priority:5, frequent:false},
+  {text:'אגס', category:'fruitveg', icon:'🍐', keywords:[], priority:5, frequent:false},
+  {text:'אפרסק', category:'fruitveg', icon:'🍑', keywords:[], priority:5, frequent:false},
+  {text:'שזיף', category:'fruitveg', icon:'', keywords:[], priority:5, frequent:false},
+  {text:'קלמנטינה', category:'fruitveg', icon:'🍊', keywords:[], priority:5, frequent:false},
+  {text:'אננס', category:'fruitveg', icon:'🍍', keywords:[], priority:5, frequent:false},
+  {text:'עגבנייה', category:'fruitveg', icon:'🍅', keywords:[], priority:5, frequent:false},
+  {text:'מלפפון', category:'fruitveg', icon:'🥒', keywords:[], priority:5, frequent:false},
+  {text:'גזר', category:'fruitveg', icon:'🥕', keywords:[], priority:5, frequent:false},
+  {text:'פלפל', category:'fruitveg', icon:'🫑', keywords:[], priority:5, frequent:false},
+  {text:'חסה', category:'fruitveg', icon:'🥬', keywords:[], priority:5, frequent:false},
+  {text:'בצל', category:'fruitveg', icon:'🧅', keywords:[], priority:5, frequent:false},
+  {text:'תפוח אדמה', category:'fruitveg', icon:'🥔', keywords:[], priority:5, frequent:false},
+  {text:'ברוקולי', category:'fruitveg', icon:'🥦', keywords:[], priority:5, frequent:false},
+  {text:'תירס', category:'fruitveg', icon:'🌽', keywords:[], priority:5, frequent:false},
+  {text:'קישוא', category:'fruitveg', icon:'', keywords:[], priority:5, frequent:false},
+
+  // EATING UTENSILS
+  {text:'כף', category:'utensils', icon:'🥄', keywords:[], priority:2, frequent:true},
+  {text:'כפית', category:'utensils', icon:'🥄', keywords:[], priority:5, frequent:false},
+  {text:'מזלג', category:'utensils', icon:'🍴', keywords:[], priority:2, frequent:true},
+  {text:'סכין', category:'utensils', icon:'🔪', keywords:[], priority:5, frequent:false},
+  {text:'צלחת', category:'utensils', icon:'🍽️', keywords:[], priority:5, frequent:false},
+  {text:'קערה', category:'utensils', icon:'🥣', keywords:[], priority:5, frequent:false},
+  {text:'כוס', category:'utensils', icon:'🥤', keywords:[], priority:5, frequent:false},
+  {text:'מפית', category:'utensils', icon:'', keywords:[], priority:5, frequent:false},
+  {text:'קשית', category:'utensils', icon:'', keywords:[], priority:5, frequent:false},
+
+  // DRINK
+  {text:'לשתות', wantPrefix:true, category:'drink', icon:'💧', keywords:['שתייה','מים'], priority:1, frequent:true},
+  {text:'מים', category:'drink', icon:'💧', keywords:['שתייה'], priority:2, frequent:true},
+  {text:'בקבוק', category:'drink', icon:'🍶', keywords:['מים','שתייה'], priority:4, frequent:false},
+  {text:'אני צמא', category:'drink', icon:'💧', keywords:['מים','שתייה'], priority:1, frequent:true},
+  {text:'עוד מים', category:'drink', icon:'💧', keywords:['שתייה'], priority:3, frequent:false},
+  {text:'אני לא רוצה לשתות', category:'drink', icon:'', keywords:['שתייה'], priority:6, frequent:false},
+
+  // TOILET
+  {text:'אני צריך לשירותים', category:'toilet', icon:'🚽', keywords:['שירותים'], priority:1, frequent:true},
+  {text:'שירותים', category:'toilet', icon:'🚽', keywords:[], priority:2, frequent:true},
+  {text:'פיפי', category:'toilet', icon:'🚽', keywords:['שירותים'], priority:3, frequent:false},
+  {text:'קקי', category:'toilet', icon:'🚽', keywords:['שירותים'], priority:3, frequent:false},
+  {text:'אני צריך עזרה בשירותים', category:'toilet', icon:'🚽', keywords:['שירותים','עזרה'], priority:4, frequent:false},
+
+  // HELP
+  {text:'אני צריך עזרה', category:'help', icon:'🤝', keywords:['עזרה'], priority:1, frequent:true},
+  {text:'תעזור לי', category:'help', icon:'🤝', keywords:['עזרה'], priority:2, frequent:false},
+  {text:'אני לא מצליח', category:'help', icon:'', keywords:['עזרה'], priority:4, frequent:false},
+  {text:'קשה לי', category:'help', icon:'', keywords:['עזרה'], priority:4, frequent:false},
+  {text:'אני לא מבין', category:'help', icon:'', keywords:['עזרה'], priority:4, frequent:false},
+  {text:'תראה לי', category:'help', icon:'👀', keywords:['עזרה'], priority:5, frequent:false},
+  {text:'תפתח לי', category:'help', icon:'', keywords:['עזרה'], priority:5, frequent:false},
+  {text:'תביא לי', category:'help', icon:'', keywords:['עזרה'], priority:5, frequent:false},
+
+  // BREAK / REST
+  {text:'הפסקה', wantPrefix:true, category:'break', icon:'🪑', keywords:['מנוחה'], priority:1, frequent:true},
+  {text:'אני צריך לנוח', category:'break', icon:'🛌', keywords:['מנוחה','עייף'], priority:2, frequent:false},
+  {text:'אני עייף', category:'break', icon:'😴', keywords:['מנוחה'], priority:2, frequent:true},
+  {text:'לשבת', wantPrefix:true, category:'break', icon:'🪑', keywords:[], priority:4, frequent:false},
+  {text:'לצאת', wantPrefix:true, category:'break', icon:'🚪', keywords:[], priority:3, frequent:false},
+  {text:'להיות לבד', wantPrefix:true, category:'break', icon:'', keywords:[], priority:4, frequent:false},
+  {text:'אני צריך שקט', category:'break', icon:'🤫', keywords:[], priority:3, frequent:false},
+
+  // PAIN / DISCOMFORT
+  {text:'כואב לי', category:'pain', icon:'🤕', keywords:[], priority:1, frequent:true},
+  {text:'לא נעים לי', category:'pain', icon:'', keywords:[], priority:3, frequent:false},
+  {text:'אני לא מרגיש טוב', category:'pain', icon:'🤒', keywords:[], priority:2, frequent:false},
+  {text:'חם לי', category:'pain', icon:'☀️', keywords:[], priority:3, frequent:false},
+  {text:'קר לי', category:'pain', icon:'❄️', keywords:[], priority:3, frequent:false},
+  {text:'מפריע לי', category:'pain', icon:'', keywords:[], priority:4, frequent:false},
+  {text:'חזק מדי', category:'pain', icon:'🔊', keywords:['רעש'], priority:4, frequent:false},
+  {text:'יש יותר מדי רעש', category:'pain', icon:'🔊', keywords:[], priority:4, frequent:false},
+
+  // EMOTIONS
+  {text:'אני שמח', category:'emotions', icon:'😊', keywords:[], priority:2, frequent:false},
+  {text:'אני עצוב', category:'emotions', icon:'😢', keywords:[], priority:2, frequent:false},
+  {text:'אני כועס', category:'emotions', icon:'😠', keywords:[], priority:2, frequent:false},
+  {text:'אני מפחד', category:'emotions', icon:'😨', keywords:[], priority:2, frequent:false},
+  {text:'אני לחוץ', category:'emotions', icon:'😰', keywords:[], priority:3, frequent:false},
+  {text:'אני מתוסכל', category:'emotions', icon:'😣', keywords:[], priority:3, frequent:false},
+  {text:'אני לא רוצה', category:'emotions', icon:'', keywords:[], priority:3, frequent:false},
+  {text:'אני רוצה', category:'emotions', icon:'', keywords:[], priority:3, frequent:false},
+
+  // SCHOOL / ACTIVITY
+  {text:'לעבוד', wantPrefix:true, category:'school', icon:'📝', keywords:[], priority:3, frequent:false},
+  {text:'לשחק', wantPrefix:true, category:'school', icon:'🧸', keywords:[], priority:2, frequent:false},
+  {text:'סיימתי', category:'school', icon:'✅', keywords:[], priority:2, frequent:true},
+  {text:'עוד לא סיימתי', category:'school', icon:'⏳', keywords:[], priority:3, frequent:false},
+  {text:'מה עושים עכשיו?', category:'school', icon:'', keywords:[], priority:3, frequent:false},
+  {text:'מחשב', wantPrefix:true, category:'school', icon:'💻', keywords:[], priority:4, frequent:false},
+  {text:'טלפון', wantPrefix:true, category:'school', icon:'📱', keywords:[], priority:4, frequent:false},
+  {text:'לצייר', wantPrefix:true, category:'school', icon:'🎨', keywords:[], priority:4, frequent:false},
+  {text:'לצאת לחצר', wantPrefix:true, category:'school', icon:'🌳', keywords:[], priority:3, frequent:false},
+  {text:'הביתה', wantPrefix:true, category:'school', icon:'🏠', keywords:[], priority:2, frequent:true},
+
+  // SOCIAL
+  {text:'כן', category:'social', icon:'👍', keywords:[], priority:1, frequent:true},
+  {text:'לא', category:'social', icon:'👎', keywords:[], priority:1, frequent:true},
+  {text:'תודה', category:'social', icon:'🙏', keywords:[], priority:2, frequent:false},
+  {text:'בבקשה', category:'social', icon:'', keywords:[], priority:3, frequent:false},
+  {text:'שלום', category:'social', icon:'👋', keywords:[], priority:2, frequent:false},
+  {text:'לדבר', wantPrefix:true, category:'social', icon:'💬', keywords:[], priority:3, frequent:false},
+  {text:'חכה', category:'social', icon:'✋', keywords:[], priority:3, frequent:false},
+  {text:'די', category:'social', icon:'✋', keywords:[], priority:2, frequent:false},
+  {text:'תפסיק', category:'social', icon:'✋', keywords:[], priority:3, frequent:false},
+  {text:'בוא איתי', category:'social', icon:'🚶', keywords:[], priority:3, frequent:false},
+  {text:'לבד', wantPrefix:true, category:'social', icon:'', keywords:[], priority:4, frequent:false},
+  {text:'שתבוא איתי', wantPrefix:true, category:'social', icon:'🚶', keywords:[], priority:4, frequent:false},
+];
+
+/* quick-access defaults, referenced by text so they always reflect current vocab */
+const QUICK_ACCESS_TEXTS = [
+  'אני צריך לשירותים',
+  'אני רוצה לשתות',
+  'אני רוצה לאכול',
+  'אני צריך עזרה',
+  'אני רוצה הפסקה',
+  'כואב לי'
+];
+
+/* ===================== STORAGE ===================== */
+const STORAGE_KEY = 'heAacVocab_v1';
+const VERSION_KEY = 'heAacVocabVersion_v1';
+const DEFAULT_VOCAB_VERSION = 4; /* bump when DEFAULT_VOCAB gains new built-in items */
+
+function loadVocab(){
+  let raw = null, savedVersion = 0;
+  try{
+    raw = localStorage.getItem(STORAGE_KEY);
+    savedVersion = parseInt(localStorage.getItem(VERSION_KEY) || '0', 10);
+  }catch(e){}
+
+  let vocabList = null;
+  if(raw){
+    try{
+      const parsed = JSON.parse(raw);
+      if(Array.isArray(parsed)) vocabList = parsed;
+    }catch(e){}
+  }
+
+  if(!vocabList){
+    vocabList = DEFAULT_VOCAB.map((it,i)=>({...it, id:'d'+i}));
+    saveVocab(vocabList);
+    setVocabVersion(DEFAULT_VOCAB_VERSION);
+    return vocabList;
+  }
+
+  if(savedVersion < DEFAULT_VOCAB_VERSION){
+    if(savedVersion < 4){
+      const MIGRATE_V4 = {'אני רוצה לאכול':'לאכול','אני רוצה לשתות':'לשתות','אני רוצה הפסקה':'הפסקה','אני רוצה לשבת':'לשבת','אני רוצה לצאת':'לצאת','אני רוצה להיות לבד':'להיות לבד','אני רוצה לעבוד':'לעבוד','אני רוצה לשחק':'לשחק','אני רוצה מחשב':'מחשב','אני רוצה טלפון':'טלפון','אני רוצה לצייר':'לצייר','אני רוצה לצאת לחצר':'לצאת לחצר','אני רוצה הביתה':'הביתה','אני רוצה לדבר':'לדבר','אני רוצה לבד':'לבד','אני רוצה שתבוא איתי':'שתבוא איתי'};
+      Object.keys(MIGRATE_V4).forEach(oldT => {
+        const idx = vocabList.findIndex(v => v.text === oldT);
+        if(idx < 0) return;
+        if(vocabList.some(v => v.text === MIGRATE_V4[oldT])){ vocabList.splice(idx, 1); return; }
+        vocabList[idx].text = MIGRATE_V4[oldT];
+        if(vocabList[idx].wantPrefix === undefined) vocabList[idx].wantPrefix = true;
+      });
+    }
+    const existingTexts = new Set(vocabList.map(v => v.text));
+    DEFAULT_VOCAB.forEach((it,i) => {
+      if(!existingTexts.has(it.text)){
+        vocabList.push({...it, id:'d'+i+'_v'+DEFAULT_VOCAB_VERSION});
+      }
+    });
+    if(savedVersion < 3){
+      const FREQ_V3 = ['מים','עוגייה','חטיף','מזלג','כף','סלט'];
+      vocabList.forEach(v => { if(FREQ_V3.includes(v.text)){ v.frequent = true; v.priority = Math.min(v.priority||5, 2); } });
+    }
+    saveVocab(vocabList);
+    setVocabVersion(DEFAULT_VOCAB_VERSION);
+  }
+  return vocabList;
+}
+function saveVocab(v){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(v)); return true; }catch(e){ return false; }
+}
+function setVocabVersion(n){
+  try{ localStorage.setItem(VERSION_KEY, String(n)); }catch(e){}
+}
+
+let vocab = loadVocab();
+
+/* ===================== FUZZY MATCH ===================== */
+function levenshtein(a,b){
+  const m=a.length, n=b.length;
+  if(m===0) return n;
+  if(n===0) return m;
+  const dp = Array.from({length:m+1},()=>new Array(n+1).fill(0));
+  for(let i=0;i<=m;i++) dp[i][0]=i;
+  for(let j=0;j<=n;j++) dp[0][j]=j;
+  for(let i=1;i<=m;i++){
+    for(let j=1;j<=n;j++){
+      const cost = a[i-1]===b[j-1] ? 0 : 1;
+      dp[i][j] = Math.min(
+        dp[i-1][j]+1,
+        dp[i][j-1]+1,
+        dp[i-1][j-1]+cost
+      );
+    }
+  }
+  return dp[m][n];
+}
+
+/*
+  Matching is tiered so that anything actually starting with the typed
+  letters always outranks weaker matches, regardless of frequency/priority:
+    tier 0 - the phrase itself starts with the typed text (best)
+    tier 1 - a keyword for the phrase starts with the typed text
+    tier 2 - the typed text appears somewhere inside the phrase/keyword
+    tier 3 - fuzzy/typo-tolerant match
+*/
+/* letters that sound alike: typing one also brings up words starting with the others */
+const SOUND_ALIKE = {
+  'ת':['ט'], 'ט':['ת'],
+  'כ':['ק','ח'], 'ק':['כ'], 'ח':[],
+  'א':['ע','ה'], 'ע':['א','ה'], 'ה':['א','ע'],
+  'ב':['ו'], 'ו':[],
+  'ס':['ש'], 'ש':[]
+};
+function normFinal(s){
+  return s.replace(/ך/g,'כ').replace(/ם/g,'מ').replace(/ן/g,'נ').replace(/ף/g,'פ').replace(/ץ/g,'צ');
+}
+function skeleton(s){ return normFinal(s).replace(/[והי]/g, ''); }
+function soundAlikeStart(target, input){
+  if(target.length < input.length) return false;
+  for(let i = 0; i < input.length; i++){
+    const c = input[i], t = target[i];
+    if(t !== c && !(SOUND_ALIKE[c] && SOUND_ALIKE[c].includes(t))) return false;
+  }
+  return true;
+}
+
+function matchDetail(input, target){
+  if(!target) return null;
+  input = normFinal(input);
+  target = normFinal(target);
+  if(target.startsWith(input)){
+    return {tier:0, score:100 - Math.max(0, target.length - input.length) * 0.3};
+  }
+  if(soundAlikeStart(target, input)){
+    return {tier:1.5, score:90 - Math.max(0, target.length - input.length) * 0.3};
+  }
+  const sk = skeleton(input), tk = skeleton(target);
+  if(sk.length >= 1 && soundAlikeStart(tk, sk)){
+    return {tier:1.8, score:85 - Math.max(0, tk.length - sk.length) * 0.3};
+  }
+  if(target.includes(input)){
+    return {tier:2, score:70 - Math.max(0, target.length - input.length) * 0.2};
+  }
+  const window = target.slice(0, input.length + 1);
+  const dist = levenshtein(input, window);
+  const tolerance = Math.max(1, Math.ceil(input.length * 0.4));
+  if(dist <= tolerance){
+    return {tier:3, score:50 - dist * 6};
+  }
+  return null;
+}
+
+function betterDetail(a, b){
+  if(!a) return b;
+  if(!b) return a;
+  if(a.tier !== b.tier) return a.tier < b.tier ? a : b;
+  return a.score >= b.score ? a : b;
+}
+
+function bestScoreForItem(input, item){
+  let best = matchDetail(input, item.text);
+  for(const kw of (item.keywords||[])){
+    const kwDetail = matchDetail(input, kw);
+    if(kwDetail){
+      // a keyword prefix match still ranks behind an actual word-prefix match (tier 0)
+      const adjustedTier = kwDetail.tier === 0 ? 1 : (kwDetail.tier === 1.5 ? 1.6 : (kwDetail.tier === 1.8 ? 1.9 : kwDetail.tier));
+      best = betterDetail(best, {tier: adjustedTier, score: kwDetail.score * 0.85});
+    }
+  }
+  if(!best) return null;
+  // frequency/priority only break ties *within* the same tier, never across tiers
+  const bonus = (item.frequent ? 25 : 0) - (item.priority || 5);
+  return {tier: best.tier, score: best.score + bonus};
+}
+
+function getSuggestions(input, limit=40){
+  const scored = vocab
+    .map(item => ({item, detail: bestScoreForItem(input, item)}))
+    .filter(s => s.detail)
+    .sort((a,b) => {
+      if(a.detail.tier !== b.detail.tier) return a.detail.tier - b.detail.tier;
+      return b.detail.score - a.detail.score;
+    });
+  return scored.slice(0, limit).map(s => s.item);
+}
+
+/* ===================== SPEECH ===================== */
+let hebrewVoice = null;
+function pickHebrewVoice(){
+  if(!('speechSynthesis' in window)) return;
+  const voices = window.speechSynthesis.getVoices();
+  hebrewVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('he')) || null;
+}
+if('speechSynthesis' in window){
+  pickHebrewVoice();
+  window.speechSynthesis.onvoiceschanged = pickHebrewVoice;
+}
+function speak(text){
+  if(!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'he-IL';
+  if(hebrewVoice) u.voice = hebrewVoice;
+  u.rate = 0.95;
+  window.speechSynthesis.speak(u);
+}
+
+/* ===================== DOM refs ===================== */
+const typeInput = document.getElementById('typeInput');
+const mainView = document.getElementById('mainView');
+const commView = document.getElementById('commView');
+const suggestionsSection = document.getElementById('suggestionsSection');
+const suggestGrid = document.getElementById('suggestGrid');
+const emptyHint = document.getElementById('emptyHint');
+const commIcon = document.getElementById('commIcon');
+const commText = document.getElementById('commText');
+
+let lastTypedText = '';
+
+/* ===================== render cards ===================== */
+/* ===== pictures / symbols ===== */
+const SYMBOL_PREF_KEY = 'heAacAutoSymbols_v1';
+function autoSymbolsOn(){ try{ return localStorage.getItem(SYMBOL_PREF_KEY) !== '0'; }catch(e){ return true; } }
+function setAutoSymbols(on){ try{ localStorage.setItem(SYMBOL_PREF_KEY, on ? '1' : '0'); }catch(e){} }
+function itemImageSrc(item){
+  if(item.image && item.image.startsWith('data:image/')) return item.image;
+  if(item.symbolUrl && !item.noSymbol && item.symbolUrl.startsWith('https://static.arasaac.org/')) return item.symbolUrl;
+  return '';
+}
+function fillVisual(el, item){
+  el.textContent = '';
+  const src = itemImageSrc(item);
+  el.classList.toggle('has-img', !!src);
+  if(src){
+    const im = document.createElement('img');
+    im.src = src; im.alt = '';
+    el.appendChild(im);
+    return true;
+  }
+  if(item.icon){ el.textContent = item.icon; return true; }
+  return false;
+}
+/* shrink a chosen photo/symbol so it fits comfortably in browser storage */
+const BG_PREF_KEY = 'heAacRemoveBg_v1';
+function getRemoveBg(){ try{ return localStorage.getItem(BG_PREF_KEY) !== '0'; }catch(e){ return true; } }
+function setRemoveBg(on){ try{ localStorage.setItem(BG_PREF_KEY, on ? '1' : '0'); }catch(e){} }
+let lastBgResult = 'off';
+function bgMessage(){
+  if(lastBgResult === 'removed') showMsg('הרקע הוסר והתמונה על רקע לבן');
+  else if(lastBgResult === 'skipped') showMsg('לא זוהה רקע אחיד, התמונה נשמרה כמו שהיא');
+  else showMsg('');
+}
+/* whiten a plain background: flood-fill from the edges over colours close to the border colour */
+function whitenBackground(ctx, w, h){
+  const TOL = 48;
+  const img = ctx.getImageData(0, 0, w, h), d = img.data, n = w * h;
+  const rs = [], gs = [], bs = [];
+  const addB = (x, y) => { const i = (y * w + x) * 4; rs.push(d[i]); gs.push(d[i+1]); bs.push(d[i+2]); };
+  for(let x = 0; x < w; x++){ addB(x, 0); addB(x, h - 1); }
+  for(let y = 1; y < h - 1; y++){ addB(0, y); addB(w - 1, y); }
+  const med = a => a.sort((p, q) => p - q)[a.length >> 1];
+  const br = med(rs), bg = med(gs), bb = med(bs);
+  const distBg = i => Math.hypot(d[i] - br, d[i+1] - bg, d[i+2] - bb);
+  /* only continue when the picture's border really is one plain colour */
+  let okB = 0, totB = 0;
+  const chk = (x, y) => { totB++; if(distBg((y * w + x) * 4) < TOL * 1.3) okB++; };
+  for(let x = 0; x < w; x++){ chk(x, 0); chk(x, h - 1); }
+  for(let y = 1; y < h - 1; y++){ chk(0, y); chk(w - 1, y); }
+  if(okB / totB < 0.7) return 'skipped';
+  const mask = new Uint8Array(n), stack = [];
+  const seed = (x, y) => { const p = y * w + x; if(!mask[p] && distBg(p * 4) < TOL){ mask[p] = 1; stack.push(p); } };
+  for(let x = 0; x < w; x++){ seed(x, 0); seed(x, h - 1); }
+  for(let y = 0; y < h; y++){ seed(0, y); seed(w - 1, y); }
+  while(stack.length){
+    const p = stack.pop(), x = p % w, y = (p / w) | 0, j = p * 4;
+    const nb = [[x-1,y],[x+1,y],[x,y-1],[x,y+1]];
+    for(const [nx, ny] of nb){
+      if(nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const q = ny * w + nx;
+      if(mask[q]) continue;
+      const i = q * 4;
+      const dB = distBg(i);
+      const dN = Math.hypot(d[i] - d[j], d[i+1] - d[j+1], d[i+2] - d[j+2]);
+      if(dB < TOL || (dN < 9 && dB < TOL * 2.2)){ mask[q] = 1; stack.push(q); }
+    }
+  }
+  let count = 0;
+  for(let p = 0; p < n; p++) count += mask[p];
+  const frac = count / n;
+  if(frac < 0.04 || frac > 0.9) return 'skipped';
+  const edge = new Uint8Array(n);
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){
+    const p = y * w + x;
+    if(mask[p]) continue;
+    if((x > 0 && mask[p-1]) || (x < w-1 && mask[p+1]) || (y > 0 && mask[p-w]) || (y < h-1 && mask[p+w])) edge[p] = 1;
+  }
+  for(let p = 0; p < n; p++){
+    const i = p * 4;
+    if(mask[p]){ d[i] = d[i+1] = d[i+2] = 255; }
+    else if(edge[p]){ d[i] = d[i] + (255 - d[i]) * 0.55; d[i+1] = d[i+1] + (255 - d[i+1]) * 0.55; d[i+2] = d[i+2] + (255 - d[i+2]) * 0.55; }
+  }
+  ctx.putImageData(img, 0, 0);
+  return 'removed';
+}
+
+function makeBtn(text, fn){
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'backup-btn'; b.style.padding = '8px 12px'; b.textContent = text;
+  b.addEventListener('click', fn);
+  return b;
+}
+function canvasToDataUrl(src, removeBg){
+  const max = 240;
+  const k = Math.min(1, max / Math.max(src.width, src.height));
+  const w = Math.max(1, Math.round(src.width * k)), h = Math.max(1, Math.round(src.height * k));
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(src, 0, 0, w, h);
+  lastBgResult = removeBg ? whitenBackground(ctx, w, h) : 'off';
+  return cv.toDataURL('image/jpeg', 0.88);
+}
+/* rotate + crop screen shown after choosing or taking a photo; resolves with a canvas, or null if cancelled */
+function openImageEditor(file){
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const k = Math.min(1, 1200 / Math.max(img.width, img.height));
+      const work = document.createElement('canvas');
+      work.width = Math.max(1, Math.round(img.width * k));
+      work.height = Math.max(1, Math.round(img.height * k));
+      work.getContext('2d').drawImage(img, 0, 0, work.width, work.height);
+      runImageEditor(work, resolve);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); showMsg('לא הצלחתי לקרוא את התמונה'); resolve(null); };
+    img.src = url;
+  });
+}
+function runImageEditor(work, resolve){
+  const ov = document.createElement('div');
+  ov.className = 'overlay'; ov.style.zIndex = '80'; ov.style.alignItems = 'center';
+  const box = document.createElement('div');
+  box.className = 'panel'; box.style.maxWidth = '540px'; box.style.padding = '18px';
+  const title = document.createElement('h2'); title.style.margin = '0 0 6px'; title.style.fontSize = '1.3rem'; title.textContent = 'עריכת תמונה';
+  const hint = document.createElement('div'); hint.className = 'small-note'; hint.textContent = 'גררי על התמונה כדי לבחור אזור ולחצי "חתוך לבחירה". אפשר גם לסובב. "איפוס" מחזיר את התמונה המקורית.';
+  const cv = document.createElement('canvas');
+  cv.style.cssText = 'display:block;margin:8px auto;max-width:100%;touch-action:none;border-radius:10px;background:#eee;cursor:crosshair;';
+  const ctx = cv.getContext('2d');
+  let crop = null, start = null, W = work;
+  const orig = work;
+  function layout(){
+    const maxW = Math.max(160, Math.min(480, window.innerWidth - 90));
+    const maxH = Math.max(160, Math.round(window.innerHeight * 0.5));
+    const sc = Math.min(maxW / W.width, maxH / W.height);
+    cv.width = Math.max(1, Math.round(W.width * sc)); cv.height = Math.max(1, Math.round(W.height * sc));
+    draw();
+  }
+  function draw(){
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(W, 0, 0, cv.width, cv.height);
+    if(crop && crop.w > 0 && crop.h > 0){
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(0, 0, cv.width, crop.y);
+      ctx.fillRect(0, crop.y + crop.h, cv.width, cv.height - crop.y - crop.h);
+      ctx.fillRect(0, crop.y, crop.x, crop.h);
+      ctx.fillRect(crop.x + crop.w, crop.y, cv.width - crop.x - crop.w, crop.h);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(crop.x, crop.y, crop.w, crop.h);
+    }
+  }
+  function pos(e){
+    const r = cv.getBoundingClientRect();
+    const x = Math.min(cv.width, Math.max(0, (e.clientX - r.left) * cv.width / r.width));
+    const y = Math.min(cv.height, Math.max(0, (e.clientY - r.top) * cv.height / r.height));
+    return {x, y};
+  }
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); start = pos(e); crop = {x:start.x, y:start.y, w:0, h:0}; draw(); });
+  cv.addEventListener('pointermove', e => {
+    if(!start) return;
+    const p = pos(e);
+    crop = {x:Math.min(start.x, p.x), y:Math.min(start.y, p.y), w:Math.abs(p.x - start.x), h:Math.abs(p.y - start.y)};
+    draw();
+  });
+  cv.addEventListener('pointerup', () => { start = null; if(crop && (crop.w < 20 || crop.h < 20)) crop = null; draw(); });
+  function rotate(dir){
+    const r = document.createElement('canvas');
+    r.width = W.height; r.height = W.width;
+    const c = r.getContext('2d');
+    c.translate(r.width / 2, r.height / 2); c.rotate(dir * Math.PI / 2);
+    c.drawImage(W, -W.width / 2, -W.height / 2);
+    W = r; crop = null; layout();
+  }
+  function applyCrop(){
+    if(!crop || crop.w < 20 || crop.h < 20) return;
+    const f = W.width / cv.width;
+    const out = document.createElement('canvas');
+    out.width = Math.max(1, Math.round(crop.w * f)); out.height = Math.max(1, Math.round(crop.h * f));
+    out.getContext('2d').drawImage(W, crop.x * f, crop.y * f, crop.w * f, crop.h * f, 0, 0, out.width, out.height);
+    W = out; crop = null; layout();
+  }
+  function close(val){ window.removeEventListener('resize', layout); ov.remove(); resolve(val); }
+  const tools = document.createElement('div'); tools.className = 'img-tools'; tools.style.justifyContent = 'center';
+  tools.appendChild(makeBtn('↺ סיבוב שמאלה', () => rotate(-1)));
+  tools.appendChild(makeBtn('↻ סיבוב ימינה', () => rotate(1)));
+  tools.appendChild(makeBtn('✂ חתוך לבחירה', applyCrop));
+  tools.appendChild(makeBtn('איפוס (חזרה למקור)', () => { W = orig; crop = null; layout(); }));
+  const actions = document.createElement('div'); actions.className = 'img-tools'; actions.style.cssText = 'justify-content:center;margin-top:14px;';
+  const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'save-btn'; ok.textContent = 'אישור';
+  ok.addEventListener('click', () => {
+    let out = W;
+    if(crop && crop.w >= 20 && crop.h >= 20){
+      const f = W.width / cv.width;
+      out = document.createElement('canvas');
+      out.width = Math.max(1, Math.round(crop.w * f)); out.height = Math.max(1, Math.round(crop.h * f));
+      out.getContext('2d').drawImage(W, crop.x * f, crop.y * f, crop.w * f, crop.h * f, 0, 0, out.width, out.height);
+    }
+    close(out);
+  });
+  const cancel = makeBtn('ביטול', () => close(null));
+  actions.appendChild(ok); actions.appendChild(cancel);
+  box.appendChild(title); box.appendChild(hint); box.appendChild(cv); box.appendChild(tools); box.appendChild(actions);
+  ov.appendChild(box); document.body.appendChild(ov);
+  window.addEventListener('resize', layout);
+  layout();
+}
+
+function fileToDataUrl(file, removeBg){
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const max = 240;
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      lastBgResult = removeBg ? whitenBackground(ctx, w, h) : 'off';
+      URL.revokeObjectURL(url);
+      resolve(cv.toDataURL('image/jpeg', 0.88));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad image')); };
+    img.src = url;
+  });
+}
+/* optional: look up an ARASAAC symbol for single words that have no picture (off by default) */
+const symbolPending = new Map();
+const symbolCache = new Map(); /* typed word -> symbol url or null */
+function symbolUrlFor(id){ return 'https://static.arasaac.org/pictograms/' + id + '/' + id + '_300.png'; }
+/* prefer a pictogram whose keyword is exactly the word, so partial words don't get a wrong symbol */
+function pickSymbolId(data, word){
+  if(!Array.isArray(data) || !data.length) return null;
+  const hasKw = data.some(r => Array.isArray(r.keywords));
+  if(!hasKw) return data[0]._id || null;
+  const hit = data.find(r => Array.isArray(r.keywords) && r.keywords.some(k => k && k.keyword === word));
+  return hit ? hit._id : null;
+}
+async function lookupSymbol(word){
+  if(symbolCache.has(word)) return symbolCache.get(word);
+  if(symbolApiDown) return null;
+  try{
+    const r = await fetch('https://api.arasaac.org/v1/pictograms/he/search/' + encodeURIComponent(word));
+    if(r.status === 404){ symbolCache.set(word, null); return null; }
+    if(!r.ok) throw new Error('http ' + r.status);
+    const id = pickSymbolId(await r.json(), word);
+    const url = id ? symbolUrlFor(id) : null;
+    symbolCache.set(word, url);
+    return url;
+  }catch(e){ symbolApiDown = true; return null; }
+}
+/* a word typed by the student that is not in the vocabulary: show its symbol on the "say it" cards */
+async function searchSymbolIds(term){
+  if(!term) return [];
+  try{
+    const r = await fetch('https://api.arasaac.org/v1/pictograms/he/search/' + encodeURIComponent(term));
+    if(r.status === 404) return [];
+    if(!r.ok) return null;
+    const d = await r.json();
+    return Array.isArray(d) ? d.map(x => x._id).filter(Boolean) : [];
+  }catch(e){ return null; }
+}
+let typedTimer = null, currentTypedWord = '';
+function applySymbolToPairs(url, pairs){
+  pairs.forEach(({item, btn}) => {
+    if(itemImageSrc(item) || item.icon) return;
+    item.symbolUrl = url; item.symbolAuto = true;
+    const ic = document.createElement('div');
+    ic.className = 'icon'; ic.setAttribute('aria-hidden','true');
+    if(fillVisual(ic, item)){ btn.classList.remove('no-icon'); btn.insertBefore(ic, btn.firstChild); }
+  });
+}
+function trackTypedSymbols(word, pairs){
+  clearTimeout(typedTimer);
+  currentTypedWord = pairs.length ? word : '';
+  if(!pairs.length || !autoSymbolsOn() || symbolApiDown || guessIcon(word)) return;
+  if(symbolCache.has(word)){ const u = symbolCache.get(word); if(u) applySymbolToPairs(u, pairs); return; }
+  typedTimer = setTimeout(async () => {
+    const u = await lookupSymbol(word);
+    if(u && currentTypedWord === word && document.body.contains(pairs[0].btn)) applySymbolToPairs(u, pairs);
+  }, 300);
+}
+let symbolApiDown = false;
+async function ensureSymbol(item, onReady){
+  if(!autoSymbolsOn() || symbolApiDown || item._typed) return;
+  if(itemImageSrc(item) || item.icon || item.noSymbol || item.symbolTried) return;
+  if(item.text.split(' ').length > 2 || NO_PREFIX_RE.test(item.text)) return;
+  if(symbolPending.has(item.id)){ symbolPending.get(item.id).push(onReady); return; }
+  symbolPending.set(item.id, [onReady]);
+  try{
+    const r = await fetch('https://api.arasaac.org/v1/pictograms/he/search/' + encodeURIComponent(item.text));
+    if(r.status === 404){ item.symbolTried = true; saveVocab(vocab); return; }
+    if(!r.ok) throw new Error('http ' + r.status);
+    const data = await r.json();
+    const id = pickSymbolId(data, item.text);
+    if(id){
+      item.symbolUrl = symbolUrlFor(id);
+      item.symbolAuto = true;
+      saveVocab(vocab);
+      (symbolPending.get(item.id) || []).forEach(fn => fn());
+    }else{
+      item.symbolTried = true; saveVocab(vocab);
+    }
+  }catch(e){
+    symbolApiDown = true;
+  }finally{
+    symbolPending.delete(item.id);
+  }
+}
+
+function makeCard(item, onSelect){
+  const cat = catById(item.category);
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  const hasVis = !!(itemImageSrc(item) || item.icon);
+  btn.className = 'card' + (hasVis ? '' : ' no-icon');
+  if(cat){
+    btn.style.setProperty('--cat-color', cat.color);
+    btn.style.setProperty('--cat-tint', cat.tint);
+  }
+  if(hasVis){
+    const ic = document.createElement('div');
+    ic.className = 'icon';
+    ic.setAttribute('aria-hidden','true');
+    fillVisual(ic, item);
+    btn.appendChild(ic);
+  }
+  const lbl = document.createElement('div');
+  lbl.className = 'label';
+  lbl.textContent = genderize(item.displayText || item.text);
+  btn.appendChild(lbl);
+  btn.addEventListener('click', () => onSelect(item));
+  if(!hasVis){
+    ensureSymbol(item, () => {
+      const ic2 = document.createElement('div');
+      ic2.className = 'icon';
+      ic2.setAttribute('aria-hidden','true');
+      if(fillVisual(ic2, item)){ btn.classList.remove('no-icon'); btn.insertBefore(ic2, btn.firstChild); }
+    });
+  }
+  return btn;
+}
+
+function renderQuickAccess(){ /* removed: nothing is suggested until the student types */ }
+
+
+/* ===== words typed by the student that are not in the vocabulary ===== */
+const ICON_GUESS = {
+ 'כלב':'🐶','חתול':'🐱','סוס':'🐴','פרה':'🐄','ציפור':'🐦','דג':'🐟','פיל':'🐘','אריה':'🦁','ארנב':'🐰','קוף':'🐵','פרפר':'🦋',
+ 'ספר':'📚','עיפרון':'✏️','מחברת':'📓','מספריים':'✂️','כדור':'⚽','בלון':'🎈','מכונית':'🚗','אוטובוס':'🚌','רכבת':'🚆','מטוס':'✈️','אופניים':'🚲',
+ 'שמש':'☀️','גשם':'🌧️','ירח':'🌙','כוכב':'⭐','פרח':'🌸','עץ':'🌳','בית':'🏠','מיטה':'🛏️','כיסא':'🪑','דלת':'🚪','חלון':'🪟',
+ 'מוזיקה':'🎵','שיר':'🎵','סרט':'🎬','טלוויזיה':'📺','מצלמה':'📷','משחק':'🎮','פאזל':'🧩','קוביות':'🧱','ציור':'🎨','צבעים':'🎨',
+ 'חלב':'🥛','מיץ':'🧃','קפה':'☕','תה':'🍵','דבש':'🍯','אגוזים':'🥜','בוטנים':'🥜','פופקורן':'🍿','נקניק':'🌭','המבורגר':'🍔','צ׳יפס':'🍟',"צ'יפס":'🍟','שניצל':'🍗','עוף':'🍗','לימון':'🍋','דובדבן':'🍒','אבוקדו':'🥑','שוקו':'🥛','סוכרייה':'🍬','ממתק':'🍬',
+ 'חולצה':'👕','מכנסיים':'👖','נעליים':'👟','כובע':'🧢','מעיל':'🧥','גרביים':'🧦','תיק':'🎒','מטרייה':'☂️','שעון':'⌚','מפתח':'🔑','כסף':'💰','מתנה':'🎁',
+ 'אמא':'👩','אבא':'👨','סבתא':'👵','סבא':'👴','ילד':'🧒','ילדה':'👧','מורה':'🧑‍🏫','רופא':'🧑‍⚕️','חיבוק':'🤗','נשיקה':'😘'
+};
+function guessIcon(word){
+  if(ICON_GUESS[word]) return ICON_GUESS[word];
+  if(word.length > 2 && word[0] === 'ה' && ICON_GUESS[word.slice(1)]) return ICON_GUESS[word.slice(1)];
+  return '';
+}
+const HEBREW_TEXT = /^[\u05D0-\u05EA'"׳״\-]+( [\u05D0-\u05EA'"׳״\-]+)*$/;
+function normalizeText(t){ return t.replace(/\s+/g,' ').trim(); }
+function vocabHas(text){ return vocab.some(v => v.text === text || fullSentence(v) === text); }
+function canSayTyped(input){
+  return input.length >= 2 && input.length <= 40 && HEBREW_TEXT.test(input) && !vocabHas(input);
+}
+function makeTypedItem(input, want){
+  return {text: input, displayText: want ? 'אני רוצה ' + input : 'להגיד: ' + input, icon: guessIcon(input), category:'social', _typed:true, wantPrefix: want ? true : undefined};
+}
+/* a single typed Hebrew word, once spoken, joins the vocabulary automatically */
+function autoAddWord(text, want, symbolUrl){
+  if(text.indexOf(' ') !== -1 || vocabHas(text)) return;
+  vocab.push({id:'a'+Date.now(), text, category:'other', icon: guessIcon(text), keywords:[], priority:4, frequent:false, auto:true, ...(want ? {wantPrefix:true} : {}), ...(symbolUrl ? {symbolUrl, symbolAuto:true} : {})});
+  saveVocab(vocab);
+}
+
+function renderSuggestions(input){
+  const results = getSuggestions(input);
+  const clean = normalizeText(input);
+  const typedItems = canSayTyped(clean) ? (NO_PREFIX_RE.test(clean) ? [makeTypedItem(clean, false)] : [makeTypedItem(clean, true), makeTypedItem(clean, false)]) : [];
+  suggestGrid.innerHTML = '';
+  emptyHint.style.display = 'none';
+  const typedPairs = [];
+  const mkTyped = t => { const c = makeCard(t, selectItem); typedPairs.push({item:t, btn:c}); return c; };
+  if(results.length === 0) typedItems.forEach(t => suggestGrid.appendChild(mkTyped(t)));
+  results.forEach(item => suggestGrid.appendChild(makeCard(item, selectItem)));
+  if(results.length > 0) typedItems.forEach(t => suggestGrid.appendChild(mkTyped(t)));
+  trackTypedSymbols(clean, typedPairs);
+  if(typedItems.length === 0 && results.length === 0) emptyHint.style.display = 'block';
+}
+
+/* ===================== view switching ===================== */
+function showMain(){
+  commView.style.display = 'none';
+  mainView.style.display = 'block';
+}
+function showComm(){
+  mainView.style.display = 'none';
+  commView.style.display = 'block';
+}
+
+let lastRenderedVal = null;
+function updateTypingView(){
+  const val = typeInput.value.trim();
+  lastRenderedVal = val;
+  if(val.length === 0){
+    suggestionsSection.style.display = 'none';
+    document.body.classList.remove('typing');
+    fitSheet();
+  }else{
+    suggestionsSection.style.display = 'block';
+    renderSuggestions(val);
+    suggestionsSection.scrollTop = 0;
+    document.body.classList.add('typing');
+    fitSheet();
+    setTimeout(fitSheet, 250);
+  }
+}
+
+/* full sentence spoken/shown for a chosen item */
+const WANT_CATS = ['food','fruitveg','utensils','drink'];
+const SENTENCE_OVERRIDES = {
+  'שירותים':'אני צריך ללכת לשירותים',
+  'פיפי':'אני צריך לעשות פיפי',
+  'קקי':'אני צריך לעשות קקי'
+};
+const NO_PREFIX_RE = /^(אני|תן|תביא)(\s|$)/;
+const GENDER_KEY = 'heAacGender_v1';
+function getGender(){ try{ return localStorage.getItem(GENDER_KEY) === 'f' ? 'f' : 'm'; }catch(e){ return 'm'; } }
+function setGender(g){ try{ localStorage.setItem(GENDER_KEY, g); }catch(e){} }
+/* first-person words that change for a girl (imperatives address the listener, so they stay) */
+const FIRST_PERSON_F = {'צריך':'צריכה','רעב':'רעבה','צמא':'צמאה','עייף':'עייפה','שמח':'שמחה','עצוב':'עצובה','כועס':'כועסה','מפחד':'מפחדת','לחוץ':'לחוצה','מתוסכל':'מתוסכלת','מרגיש':'מרגישה','מצליח':'מצליחה','מבין':'מבינה'};
+function genderize(text){
+  if(getGender() !== 'f') return text;
+  const words = text.split(' ');
+  if(!words.includes('אני')) return text;
+  return words.map(w => FIRST_PERSON_F[w] || w).join(' ');
+}
+/* add vowels to "רוצה" so the speech engine says the right form */
+function vocalize(text){
+  const g = getGender();
+  return text.split(' ').map(w => w === 'רוצה' ? (g === 'f' ? 'רוֹצָה' : 'רוֹצֶה') : w).join(' ');
+}
+function finalSentence(item){ return genderize(fullSentence(item)); }
+function fullSentence(item){
+  if(item.sentence) return item.sentence;
+  if(item.wantPrefix === true && !NO_PREFIX_RE.test(item.text)) return 'אני רוצה ' + item.text;
+  if(item.wantPrefix === false) return item.text;
+  if(SENTENCE_OVERRIDES[item.text]) return SENTENCE_OVERRIDES[item.text];
+  if(WANT_CATS.includes(item.category) && !/^(אני|תן|תביא)(\s|$)/.test(item.text)){
+    return 'אני רוצה ' + item.text;
+  }
+  return item.text;
+}
+
+let currentSpeech = '';
+let savedTyped = null;      /* vocabulary entry created for the current typed word, if any */
+let pendingTyped = null;    /* the typed word of the current selection */
+function buildVocabFromTyped(t){
+  return {id:'a'+Date.now()+Math.random().toString(36).slice(2,5), added:Date.now(), text:t.text, category:'other', icon:t.icon || '', keywords:[], priority:4, frequent:false, auto:true,
+    ...(t.wantPrefix ? {wantPrefix:true} : {}), ...(t.symbolUrl ? {symbolUrl:t.symbolUrl, symbolAuto:true} : {})};
+}
+const saveNote = document.getElementById('saveNote');
+const saveNoteText = document.getElementById('saveNoteText');
+const saveNoteBtn = document.getElementById('saveNoteBtn');
+function renderSaveNote(){
+  if(!pendingTyped){ saveNote.style.display = 'none'; return; }
+  saveNote.style.display = 'flex';
+  if(savedTyped){
+    saveNoteText.textContent = 'המילה נשמרה במאגר';
+    saveNoteBtn.textContent = 'בטל שמירה';
+  }else{
+    saveNoteText.textContent = (pendingTyped.icon || pendingTyped.symbolUrl) ? 'השמירה בוטלה' : 'לא נמצא סמל, המילה לא נשמרה במאגר';
+    saveNoteBtn.textContent = 'שמור במאגר';
+  }
+}
+saveNoteBtn.addEventListener('click', () => {
+  if(!pendingTyped) return;
+  if(savedTyped){
+    vocab = vocab.filter(v => v.id !== savedTyped.id);
+    savedTyped = null;
+  }else if(!vocabHas(pendingTyped.text)){
+    savedTyped = buildVocabFromTyped(pendingTyped);
+    vocab.push(savedTyped);
+  }
+  saveVocab(vocab);
+  renderSaveNote();
+});
+function selectItem(item){
+  savedTyped = null; pendingTyped = null;
+  if(!item._typed){ item.lastUsed = Date.now(); saveVocab(vocab); }
+  if(item._typed){
+    pendingTyped = item;
+    if((item.icon || item.symbolUrl) && !vocabHas(item.text)){
+      savedTyped = buildVocabFromTyped(item);
+      savedTyped.lastUsed = Date.now();
+      vocab.push(savedTyped);
+      saveVocab(vocab);
+    }
+  }
+  renderSaveNote();
+  const sentence = finalSentence(item);
+  currentSpeech = vocalize(sentence);
+  const hasVisual = fillVisual(commIcon, item);
+  commIcon.style.display = hasVisual ? 'flex' : 'none';
+  commText.textContent = sentence;
+  document.body.classList.remove('typing');
+  fitSheet();
+  showComm();
+  speak(currentSpeech);
+}
+
+['input','keyup','compositionend'].forEach(ev => typeInput.addEventListener(ev, () => {
+  if(typeInput.value.trim() !== lastRenderedVal) updateTypingView();
+}));
+
+document.getElementById('replayBtn').addEventListener('click', () => {
+  speak(currentSpeech || commText.textContent);
+});
+document.getElementById('newSentenceBtn').addEventListener('click', () => {
+  lastTypedText = '';
+  typeInput.value = '';
+  showMain();
+  updateTypingView();
+  typeInput.focus();
+});
+document.getElementById('editBtn').addEventListener('click', () => {
+  typeInput.value = lastTypedText;
+  showMain();
+  updateTypingView();
+  typeInput.focus();
+});
+
+/* keep track of last typed text whenever a selection happens */
+typeInput.addEventListener('input', () => { lastTypedText = typeInput.value; });
+
+/* ===================== SETTINGS PANEL ===================== */
+const settingsOverlay = document.getElementById('settingsOverlay');
+const openSettingsBtn = document.getElementById('openSettings');
+const closeSettingsBtn = document.getElementById('closeSettings');
+const fText = document.getElementById('fText');
+const fIcon = document.getElementById('fIcon');
+const fFreq = document.getElementById('fFreq');
+const fWant = document.getElementById('fWant');
+const fImage = document.getElementById('fImage');
+let fImageData = null;
+const fRemoveBg = document.getElementById('fRemoveBg');
+fRemoveBg.checked = getRemoveBg();
+const fCamera = document.getElementById('fCamera');
+const fPreview = document.getElementById('fPreview');
+let fEdited = null;
+function showAddPreview(){
+  fPreview.textContent = '';
+  if(fImageData){
+    fPreview.style.display = 'flex'; fPreview.classList.add('has-img');
+    const im = document.createElement('img'); im.src = fImageData; im.alt = '';
+    fPreview.appendChild(im);
+  }else{
+    fPreview.style.display = 'none'; fPreview.classList.remove('has-img');
+  }
+}
+function applyAddImage(){
+  if(!fEdited){ fImageData = null; showAddPreview(); return; }
+  fImageData = canvasToDataUrl(fEdited, fRemoveBg.checked);
+  bgMessage();
+  showAddPreview();
+}
+async function pickAddImage(input){
+  const f = input.files && input.files[0];
+  if(!f) return;
+  const c = await openImageEditor(f);
+  input.value = '';
+  if(!c) return;
+  fEdited = c;
+  applyAddImage();
+}
+fImage.addEventListener('change', () => pickAddImage(fImage));
+fCamera.addEventListener('change', () => pickAddImage(fCamera));
+document.getElementById('fCameraBtn').addEventListener('click', () => fCamera.click());
+document.getElementById('fGalleryBtn').addEventListener('click', () => fImage.click());
+fRemoveBg.addEventListener('change', () => { setRemoveBg(fRemoveBg.checked); applyAddImage(); });
+const toggleAddBtn = document.getElementById('toggleAddBtn');
+const addFieldset = document.getElementById('addFieldset');
+function setAddOpen(on){
+  addFieldset.style.display = on ? 'block' : 'none';
+  toggleAddBtn.textContent = on ? '✕ סגירה' : '＋ הוספת מילה חדשה';
+}
+toggleAddBtn.addEventListener('click', () => setAddOpen(addFieldset.style.display === 'none'));
+const settingsMsg = document.getElementById('settingsMsg');
+function showMsg(t){ settingsMsg.textContent = t; }
+const searchVocab = document.getElementById('searchVocab');
+const addItemBtn = document.getElementById('addItemBtn');
+const vocabListEl = document.getElementById('vocabList');
+
+
+/* row-level UI state: which item (if any) is being edited / confirmed for delete */
+let editArea = 'main';
+let editingId = null;
+let confirmDeleteId = null;
+
+function itemTime(it){
+  if(typeof it.added === 'number') return it.added;
+  const m = /^[aci](\d{13})/.exec(it.id || '');
+  return m ? parseInt(m[1], 10) : 0;
+}
+function recentItems(){
+  return vocab.filter(v => itemTime(v) > 0).sort((a, b) => itemTime(b) - itemTime(a)).slice(0, 8);
+}
+function usedItems(){
+  return vocab.filter(v => typeof v.lastUsed === 'number').sort((a, b) => b.lastUsed - a.lastUsed).slice(0, 10);
+}
+let recentOpen = false, usedOpen = false;
+function rowFor(item, area){
+  let el;
+  if(item.id === editingId && editArea === area) el = buildEditRow(item);
+  else if(item.id === confirmDeleteId && editArea === area) el = buildDeleteConfirmRow(item);
+  else el = buildViewRow(item, area);
+  el.dataset.id = item.id; el.dataset.area = area;
+  return el;
+}
+/* keep the row you are working on in view, below the sticky header */
+function focusRow(id, area){
+  requestAnimationFrame(() => {
+    const el = settingsOverlay.querySelector('[data-id="' + id + '"][data-area="' + area + '"]');
+    if(el) el.scrollIntoView({block:'start'});
+  });
+}
+function renderSection(name, items, open){
+  const field = document.getElementById(name + 'Fieldset');
+  const list = document.getElementById(name + 'List');
+  const more = document.getElementById(name + 'More');
+  field.style.display = items.length ? 'block' : 'none';
+  list.innerHTML = '';
+  (open ? items : items.slice(0, 1)).forEach(it => list.appendChild(rowFor(it, name)));
+  if(items.length > 1){
+    more.style.display = 'inline-block';
+    more.textContent = open ? 'הסתר ▴' : 'עוד (' + (items.length - 1) + ') ▾';
+  }else{
+    more.style.display = 'none';
+  }
+}
+function renderVocabList(){
+  const query = (searchVocab.value || '').trim();
+  renderSection('recent', query ? [] : recentItems(), recentOpen);
+  renderSection('used', query ? [] : usedItems(), usedOpen);
+  vocabListEl.innerHTML = '';
+  const matches = vocab.filter(it => !query || it.text.includes(query));
+  if(query && !matches.length){
+    const none = document.createElement('div');
+    none.className = 'empty-hint';
+    none.textContent = 'לא נמצאו תוצאות';
+    vocabListEl.appendChild(none);
+  }
+  matches.forEach(item => vocabListEl.appendChild(rowFor(item, 'main')));
+}
+document.getElementById('recentMore').addEventListener('click', () => { recentOpen = !recentOpen; renderVocabList(); });
+document.getElementById('usedMore').addEventListener('click', () => { usedOpen = !usedOpen; renderVocabList(); });
+
+function buildViewRow(item, area){
+  const cat = catById(item.category);
+  const row = document.createElement('div');
+  row.className = 'vocab-item';
+
+  const ic = document.createElement('div');
+  ic.className = 'icon-mini';
+  if(!fillVisual(ic, item)) ic.textContent = '·';
+  row.appendChild(ic);
+
+  const info = document.createElement('div');
+  info.className = 'info';
+  const txt = document.createElement('div');
+  txt.className = 'txt';
+  txt.textContent = item.text;
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  meta.textContent = [item.frequent ? 'בשימוש תכוף' : '', item.auto ? 'נוסף אוטומטית' : '', (item.symbolAuto && !item.image && !item.noSymbol) ? 'סמל אוטומטי' : ''].filter(Boolean).join(' · ');
+  info.appendChild(txt); info.appendChild(meta);
+  row.appendChild(info);
+
+  const btns = document.createElement('div');
+  btns.className = 'btns';
+
+  const editBtn = document.createElement('button');
+  editBtn.type = 'button';
+  editBtn.className = 'icon-btn';
+  editBtn.textContent = '✎';
+  editBtn.title = 'עריכה';
+  editBtn.addEventListener('click', () => {
+    editingId = item.id; confirmDeleteId = null; editArea = area || 'main'; renderVocabList(); focusRow(item.id, editArea);
+  });
+  btns.appendChild(editBtn);
+
+  const delBtn = document.createElement('button');
+  delBtn.type = 'button';
+  delBtn.className = 'icon-btn';
+  delBtn.textContent = '🗑';
+  delBtn.title = 'מחיקה';
+  delBtn.addEventListener('click', () => {
+    confirmDeleteId = item.id; editingId = null; editArea = area || 'main'; renderVocabList(); focusRow(item.id, editArea);
+  });
+  btns.appendChild(delBtn);
+
+  row.appendChild(btns);
+  return row;
+}
+
+function buildEditRow(item){
+  const row = document.createElement('div');
+  row.className = 'vocab-item';
+  row.style.flexWrap = 'wrap';
+  row.style.alignItems = 'flex-end';
+
+  const textWrap = document.createElement('div');
+  textWrap.style.flex = '2 1 180px';
+  const textLabel = document.createElement('label');
+  textLabel.textContent = 'טקסט';
+  const textInput = document.createElement('input');
+  textInput.type = 'text';
+  textInput.value = item.text;
+  textInput.style.width = '100%';
+  textWrap.appendChild(textLabel); textWrap.appendChild(textInput);
+
+
+  const iconWrap = document.createElement('div');
+  iconWrap.style.flex = '0 1 140px';
+  const iconLabel = document.createElement('label');
+  iconLabel.textContent = 'אייקון';
+  const iconInput = document.createElement('input');
+  iconInput.type = 'text';
+  iconInput.maxLength = 4;
+  iconInput.value = item.icon || '';
+  iconInput.style.width = '100%';
+  iconWrap.appendChild(iconLabel); iconWrap.appendChild(iconInput);
+  const delEmoji = document.createElement('button');
+  delEmoji.type = 'button'; delEmoji.className = 'icon-btn';
+  delEmoji.style.width = 'auto'; delEmoji.style.padding = '0 10px'; delEmoji.style.marginTop = '6px';
+  delEmoji.textContent = 'מחק אימוג\'י';
+  delEmoji.addEventListener('click', () => { iconInput.value = ''; });
+  iconWrap.appendChild(delEmoji);
+
+  const imgWrap = document.createElement('div');
+  imgWrap.style.flex = '1 1 240px';
+  const imgLabel = document.createElement('label');
+  imgLabel.textContent = 'תמונה / סמל מהמכשיר';
+  const imgTools = document.createElement('div');
+  imgTools.className = 'img-tools';
+  const imgPrev = document.createElement('div');
+  imgPrev.className = 'icon-mini';
+  if(!fillVisual(imgPrev, item)) imgPrev.textContent = '·';
+  const imgFile = document.createElement('input');
+  imgFile.type = 'file'; imgFile.accept = 'image/*'; imgFile.style.display = 'none';
+  const imgCamera = document.createElement('input');
+  imgCamera.type = 'file'; imgCamera.accept = 'image/*'; imgCamera.setAttribute('capture', 'environment'); imgCamera.style.display = 'none';
+  const camBtn = makeBtn('📷 צילום', () => imgCamera.click());
+  const galBtn = makeBtn('🖼️ מהגלריה', () => imgFile.click());
+  const imgRemove = document.createElement('button');
+  imgRemove.type = 'button'; imgRemove.className = 'icon-btn';
+  imgRemove.style.width = 'auto'; imgRemove.style.padding = '0 10px';
+  imgRemove.textContent = 'הסר תמונה / סמל';
+  let pendingImage; /* undefined = unchanged, null = remove, string = new picture */
+  const bgRow = document.createElement('div');
+  bgRow.className = 'checkbox-row';
+  bgRow.style.marginTop = '6px';
+  const bgBox = document.createElement('input');
+  bgBox.type = 'checkbox'; bgBox.checked = getRemoveBg();
+  const bgLabel = document.createElement('label');
+  bgLabel.style.margin = '0'; bgLabel.textContent = 'הסר רקע אוטומטית';
+  bgRow.appendChild(bgBox); bgRow.appendChild(bgLabel);
+  let editedCanvas = null;
+  function applyEdited(){
+    if(!editedCanvas) return;
+    pendingImage = canvasToDataUrl(editedCanvas, bgBox.checked);
+    pendingSymbol = undefined;
+    bgMessage();
+    imgPrev.textContent = '';
+    imgPrev.classList.add('has-img');
+    const im = document.createElement('img'); im.src = pendingImage; im.alt = '';
+    imgPrev.appendChild(im);
+  }
+  async function pickPhoto(input){
+    const f = input.files && input.files[0];
+    if(!f) return;
+    const c = await openImageEditor(f);
+    input.value = '';
+    if(!c) return;
+    editedCanvas = c;
+    applyEdited();
+  }
+  imgFile.addEventListener('change', () => pickPhoto(imgFile));
+  imgCamera.addEventListener('change', () => pickPhoto(imgCamera));
+  bgBox.addEventListener('change', () => { setRemoveBg(bgBox.checked); fRemoveBg.checked = bgBox.checked; applyEdited(); });
+  imgRemove.addEventListener('click', () => {
+    pendingImage = null; pendingSymbol = undefined; imgFile.value = ''; imgCamera.value = ''; editedCanvas = null;
+    imgPrev.textContent = '·'; imgPrev.classList.remove('has-img');
+  });
+  imgTools.appendChild(imgPrev); imgTools.appendChild(camBtn); imgTools.appendChild(galBtn); imgTools.appendChild(imgRemove);
+  imgTools.appendChild(imgFile); imgTools.appendChild(imgCamera);
+  imgWrap.appendChild(imgLabel); imgWrap.appendChild(imgTools); imgWrap.appendChild(bgRow);
+
+  let pendingSymbol; /* undefined = unchanged, string = symbol chosen from the library */
+  const symBtn = document.createElement('button');
+  symBtn.type = 'button'; symBtn.className = 'backup-btn'; symBtn.style.marginTop = '8px';
+  symBtn.textContent = 'בחר / החלף סמל מהמאגר';
+  imgWrap.appendChild(symBtn);
+  const picker = document.createElement('div');
+  picker.style.cssText = 'flex:1 1 100%;display:none;border:2px solid var(--border);border-radius:14px;padding:12px;background:var(--bg);';
+  const pickRow = document.createElement('div'); pickRow.className = 'img-tools';
+  const pickInput = document.createElement('input'); pickInput.type = 'text'; pickInput.value = item.text; pickInput.style.flex = '1 1 160px';
+  const pickGo = document.createElement('button'); pickGo.type = 'button'; pickGo.className = 'save-btn'; pickGo.textContent = 'חפש';
+  pickRow.appendChild(pickInput); pickRow.appendChild(pickGo);
+  const pickMsg = document.createElement('div'); pickMsg.className = 'small-note';
+  const pickGrid = document.createElement('div'); pickGrid.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;';
+  picker.appendChild(pickRow); picker.appendChild(pickMsg); picker.appendChild(pickGrid);
+  async function runPick(){
+    pickGrid.textContent = ''; pickMsg.textContent = 'מחפש...';
+    const ids = await searchSymbolIds(pickInput.value.trim());
+    if(ids === null){ pickMsg.textContent = 'אין חיבור לספריית הסמלים. החיפוש עובד רק באתר החי, כשיש אינטרנט.'; return; }
+    if(!ids.length){ pickMsg.textContent = 'לא נמצאו סמלים. אפשר לנסות מילה אחרת.'; return; }
+    pickMsg.textContent = 'לחצי על הסמל המתאים:';
+    ids.slice(0, 30).forEach(id => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.style.cssText = 'width:84px;height:84px;padding:4px;border:2px solid var(--border);border-radius:12px;background:#fff;cursor:pointer;';
+      const im = document.createElement('img');
+      im.src = symbolUrlFor(id); im.alt = ''; im.style.cssText = 'width:100%;height:100%;object-fit:contain;';
+      b.appendChild(im);
+      b.addEventListener('click', () => {
+        pendingSymbol = symbolUrlFor(id);
+        if(item.image) pendingImage = null; else pendingImage = undefined;
+        imgFile.value = ''; imgCamera.value = ''; editedCanvas = null;
+        imgPrev.textContent = ''; imgPrev.classList.add('has-img');
+        const pv = document.createElement('img'); pv.src = pendingSymbol; pv.alt = '';
+        imgPrev.appendChild(pv);
+        picker.style.display = 'none';
+        showMsg('הסמל נבחר. לחצי "שמור" כדי לאשר');
+        requestAnimationFrame(() => row.scrollIntoView({block:'start'}));
+      });
+      pickGrid.appendChild(b);
+    });
+  }
+  pickGo.addEventListener('click', runPick);
+  pickInput.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); runPick(); } });
+  symBtn.addEventListener('click', () => {
+    picker.style.display = picker.style.display === 'none' ? 'block' : 'none';
+    if(picker.style.display === 'block') runPick();
+  });
+
+  const freqWrap = document.createElement('div');
+  freqWrap.className = 'checkbox-row';
+  freqWrap.style.flex = '0 1 auto';
+  const freqInput = document.createElement('input');
+  freqInput.type = 'checkbox';
+  freqInput.checked = !!item.frequent;
+  const freqLabel = document.createElement('label');
+  freqLabel.style.margin = '0';
+  freqLabel.textContent = 'תכוף';
+  freqWrap.appendChild(freqInput); freqWrap.appendChild(freqLabel);
+
+  const wantWrap = document.createElement('div');
+  wantWrap.className = 'checkbox-row';
+  wantWrap.style.flex = '0 1 auto';
+  const wantInput = document.createElement('input');
+  wantInput.type = 'checkbox';
+  const initialWant = fullSentence(item) === 'אני רוצה ' + item.text;
+  wantInput.checked = initialWant;
+  const wantLabel = document.createElement('label');
+  wantLabel.style.margin = '0';
+  wantLabel.textContent = 'להוסיף "אני רוצה"';
+  wantWrap.appendChild(wantInput); wantWrap.appendChild(wantLabel);
+
+  const btnWrap = document.createElement('div');
+  btnWrap.style.display = 'flex';
+  btnWrap.style.gap = '8px';
+  btnWrap.style.flex = '0 1 auto';
+
+  const saveBtn = document.createElement('button');
+  saveBtn.type = 'button';
+  saveBtn.className = 'save-btn';
+  saveBtn.textContent = 'שמור';
+  saveBtn.addEventListener('click', () => {
+    const newText = textInput.value.trim();
+    if(!newText) return;
+    item.text = newText;
+    item.icon = iconInput.value.trim();
+    item.frequent = freqInput.checked;
+    if(wantInput.checked !== initialWant) item.wantPrefix = wantInput.checked;
+    if(pendingImage === null){ delete item.image; if(item.symbolUrl) item.noSymbol = true; }
+    else if(typeof pendingImage === 'string'){ item.image = pendingImage; }
+    if(typeof pendingSymbol === 'string'){ item.symbolUrl = pendingSymbol; item.symbolAuto = false; item.noSymbol = false; }
+    if(!saveVocab(vocab)) showMsg('אין מספיק מקום בדפדפן לשמור את כל התמונות. אפשר למחוק תמונות ישנות.');
+    const area = editArea;
+    editingId = null;
+    renderVocabList();
+    focusRow(item.id, area);
+  });
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.type = 'button';
+  cancelBtn.className = 'icon-btn';
+  cancelBtn.style.width = 'auto';
+  cancelBtn.style.padding = '0 14px';
+  cancelBtn.textContent = 'ביטול';
+  cancelBtn.addEventListener('click', () => {
+    const area = editArea;
+    editingId = null; renderVocabList(); focusRow(item.id, area);
+  });
+
+  btnWrap.appendChild(saveBtn);
+  btnWrap.appendChild(cancelBtn);
+
+  row.appendChild(textWrap);
+  row.appendChild(freqWrap);
+  row.appendChild(wantWrap);
+  row.appendChild(iconWrap);
+  row.appendChild(imgWrap);
+  row.appendChild(btnWrap);
+  row.appendChild(picker);
+  return row;
+}
+
+function buildDeleteConfirmRow(item){
+  const row = document.createElement('div');
+  row.className = 'vocab-item';
+
+  const info = document.createElement('div');
+  info.className = 'info';
+  info.textContent = 'למחוק את "' + item.text + '"?';
+  info.style.fontWeight = '700';
+  row.appendChild(info);
+
+  const btns = document.createElement('div');
+  btns.className = 'btns';
+
+  const confirmBtn = document.createElement('button');
+  confirmBtn.type = 'button';
+  confirmBtn.className = 'save-btn';
+  confirmBtn.style.background = '#A85A46';
+  confirmBtn.textContent = 'מחק';
+  confirmBtn.addEventListener('click', () => {
+    vocab = vocab.filter(v => v.id !== item.id);
+    saveVocab(vocab);
+    confirmDeleteId = null;
+    renderVocabList();
+    renderQuickAccess();
+  });
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.type = 'button';
+  cancelBtn.className = 'icon-btn';
+  cancelBtn.style.width = 'auto';
+  cancelBtn.style.padding = '0 14px';
+  cancelBtn.textContent = 'ביטול';
+  cancelBtn.addEventListener('click', () => {
+    const area = editArea;
+    confirmDeleteId = null; renderVocabList(); focusRow(item.id, area);
+  });
+
+  btns.appendChild(confirmBtn);
+  btns.appendChild(cancelBtn);
+  row.appendChild(btns);
+  return row;
+}
+
+addItemBtn.addEventListener('click', () => {
+  const text = fText.value.trim();
+  if(!text) return;
+  const newItem = {
+    id: 'c' + Date.now(),
+    text,
+    category: 'other',
+    icon: fIcon.value.trim(),
+    keywords: [],
+    priority: 3,
+    frequent: fFreq.checked,
+    added: Date.now()
+  };
+  if(fWant.checked) newItem.wantPrefix = true;
+  if(fImageData) newItem.image = fImageData;
+  vocab.push(newItem);
+  if(!saveVocab(vocab)) showMsg('אין מספיק מקום בדפדפן לשמור את כל התמונות. אפשר למחוק תמונות ישנות.');
+  fText.value = '';
+  fIcon.value = '';
+  fFreq.checked = false;
+  fWant.checked = false;
+  fImage.value = ''; fCamera.value = ''; fImageData = null; fEdited = null; showAddPreview();
+  setAddOpen(false);
+  showMsg('המילה נוספה');
+  renderVocabList();
+  renderQuickAccess();
+});
+
+/* ===== backup / import ===== */
+const importFile = document.getElementById('importFile');
+let importMode = 'merge';
+function sanitizeItem(raw){
+  if(!raw || typeof raw.text !== 'string') return null;
+  const text = normalizeText(raw.text).slice(0, 60);
+  if(!text) return null;
+  const it = {
+    id: 'i' + Date.now() + Math.random().toString(36).slice(2, 7),
+    text,
+    category: CATEGORIES.some(c => c.id === raw.category) ? raw.category : 'other',
+    icon: typeof raw.icon === 'string' ? raw.icon.slice(0, 8) : '',
+    keywords: Array.isArray(raw.keywords) ? raw.keywords.filter(k => typeof k === 'string').slice(0, 10) : [],
+    priority: Number.isFinite(raw.priority) ? raw.priority : 4,
+    frequent: !!raw.frequent
+  };
+  if(typeof raw.image === 'string' && raw.image.startsWith('data:image/') && raw.image.length < 400000) it.image = raw.image;
+  if(typeof raw.symbolUrl === 'string' && raw.symbolUrl.startsWith('https://static.arasaac.org/')){ it.symbolUrl = raw.symbolUrl; it.symbolAuto = true; }
+  if(Number.isFinite(raw.added)) it.added = raw.added;
+  if(Number.isFinite(raw.lastUsed)) it.lastUsed = raw.lastUsed;
+  if(raw.noSymbol) it.noSymbol = true;
+  if(raw.auto) it.auto = true;
+  if(typeof raw.wantPrefix === 'boolean') it.wantPrefix = raw.wantPrefix;
+  if(typeof raw.sentence === 'string') it.sentence = raw.sentence.slice(0, 100);
+  return it;
+}
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const data = {app:'heAac', version:1, exported:new Date().toISOString(), vocab};
+  const blob = new Blob([JSON.stringify(data)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'aac-vocab-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  showMsg('קובץ הגיבוי נשמר');
+});
+document.getElementById('importMergeBtn').addEventListener('click', () => { importMode = 'merge'; importFile.value = ''; importFile.click(); });
+document.getElementById('importReplaceBtn').addEventListener('click', () => { importMode = 'replace'; importFile.value = ''; importFile.click(); });
+importFile.addEventListener('change', () => {
+  const f = importFile.files && importFile.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    let items = [];
+    try{
+      const data = JSON.parse(reader.result);
+      const list = Array.isArray(data) ? data : data.vocab;
+      items = (Array.isArray(list) ? list : []).map(sanitizeItem).filter(Boolean);
+    }catch(e){}
+    if(!items.length){ showMsg('הקובץ לא מתאים: לא נמצאו מילים'); return; }
+    if(importMode === 'replace'){
+      vocab = items;
+    }else{
+      items.forEach(it => {
+        const i = vocab.findIndex(v => v.text === it.text);
+        if(i >= 0){ it.id = vocab[i].id; vocab[i] = it; } else { vocab.push(it); }
+      });
+    }
+    const ok = saveVocab(vocab);
+    renderVocabList();
+    showMsg(ok ? 'יובאו ' + items.length + ' מילים' : 'אין מספיק מקום בדפדפן לשמור את כל הקובץ');
+  };
+  reader.readAsText(f);
+});
+const genderM = document.getElementById('genderM'), genderF = document.getElementById('genderF');
+function syncGenderUI(){ (getGender() === 'f' ? genderF : genderM).checked = true; }
+[genderM, genderF].forEach(r => r.addEventListener('change', () => {
+  setGender(genderF.checked ? 'f' : 'm');
+  showMsg(genderF.checked ? 'המשפטים יאמרו בלשון נקבה' : 'המשפטים יאמרו בלשון זכר');
+}));
+const autoSymToggle = document.getElementById('autoSymToggle');
+autoSymToggle.addEventListener('change', () => {
+  setAutoSymbols(autoSymToggle.checked);
+  showMsg(autoSymToggle.checked ? 'חיפוש סמלים הופעל. הסמלים יופיעו כשהמילים יוצגו ברשימה' : 'חיפוש סמלים כובה');
+});
+
+searchVocab.addEventListener('input', () => {
+  renderVocabList();
+  const box = vocabListEl.closest('fieldset');
+  if(box) box.scrollIntoView({block:'start'});
+});
+
+openSettingsBtn.addEventListener('click', () => {
+  settingsOverlay.hidden = false;
+  editingId = null;
+  confirmDeleteId = null;
+  showMsg('');
+  setAddOpen(false);
+  autoSymToggle.checked = autoSymbolsOn();
+  syncGenderUI();
+  renderVocabList();
+});
+closeSettingsBtn.addEventListener('click', () => { settingsOverlay.hidden = true; lastRenderedVal = null; updateTypingView(); });
+settingsOverlay.addEventListener('click', (e) => {
+  if(e.target === settingsOverlay) settingsOverlay.hidden = true;
+});
+
+
+/* size the dropdown to the visible space under the input (keyboard-aware) */
+function fitSheet(){
+  const vv = window.visualViewport;
+  let h = (vv && vv.height > 250) ? vv.height : window.innerHeight;
+  if(!(h > 250)) h = 600;
+  document.documentElement.style.setProperty('--vvh', Math.round(h) + 'px');
+}
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize', fitSheet);
+  window.visualViewport.addEventListener('scroll', fitSheet);
+}
+window.addEventListener('resize', fitSheet);
+
+/* ===================== INIT ===================== */
+renderQuickAccess();
+updateTypingView();
+</script>
+<style>
+#suggestionsSection,#saveNote{display:none!important}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip,.op,.row{font:inherit;border:2px solid var(--border);border-radius:14px;background:#fff;color:var(--ink);cursor:pointer}
+.chip{display:flex;flex-direction:column;align-items:center;min-width:64px;padding:6px 10px}
+.chip img,.row img{width:44px;height:44px;object-fit:contain}
+.chip i,.row i{font-style:normal;font-size:32px;min-width:44px;height:44px;text-align:center}
+.op{padding:10px 14px}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:8px 12px;margin-bottom:6px;font-size:1.3rem;text-align:right}
+#composer{border:4px solid var(--accent-dark);border-radius:24px;background:#fff;color:var(--ink);padding:12px;margin:14px 0 16px;box-shadow:0 6px 20px rgba(0,0,0,.16)}
+#composer .chips{margin:4px 0;align-items:center}
+#composer .chip{font-size:1.35rem;font-weight:700}
+#composer .input-wrap{margin:8px 0;max-width:none}
+.chip.sel{border-color:var(--accent-dark);box-shadow:0 0 0 4px var(--accent-dark)}
+.caret{width:5px;height:60px;border-radius:3px;background:var(--accent-dark);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+#sugList{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:2px solid var(--border);border-radius:16px;padding:8px;box-shadow:0 8px 18px rgba(0,0,0,.14)}
+#composer .input-wrap{position:relative;top:auto}
+#stage.kb{position:fixed;left:0;right:0;z-index:40;display:flex;flex-direction:column;background:#fff;color:var(--ink)}
+#stage #sugList{max-height:45vh;margin:0 calc(50% - 50vw);border-width:2px 0 0;border-radius:0;box-shadow:none}
+#stage.kb #sugList{flex:1;min-height:0;max-height:none;margin:0}
+#stage.kb #composer{margin:4px;padding:4px 8px;border-width:3px;border-radius:16px;flex:none}
+#stage.kb .chips{flex-wrap:nowrap;overflow-x:auto;margin:2px 0;padding:5px}
+#stage.kb .chip{flex:none;min-width:48px;padding:2px 8px;font-size:1rem}
+#stage.kb .chip img,#stage.kb .chip i{width:30px;min-width:30px;height:30px;font-size:22px}
+#stage.kb .caret{flex:none;height:40px}
+#stage.kb .op{flex:none;padding:3px 10px;font-size:.95rem}
+#stage.kb .input-wrap{margin:2px 0;padding:0}
+#stage.kb #typeInput{padding-top:6px;padding-bottom:6px;font-size:1.2rem}
+#stage.kb .row{padding:3px 10px;margin-bottom:4px;font-size:1.15rem}
+#stage.kb .row img,#stage.kb .row i{width:34px;min-width:34px;height:34px;font-size:26px}
+#closeKb{display:none}
+#stage.kb #closeKb{display:block;margin-inline-start:auto}
+#line{display:flex;align-items:center;gap:6px}#line .chips{flex:1;min-width:0}#line .op{flex:none;font-size:1.3rem;padding:6px 10px}
+#composer #sayAll{flex:1;background:var(--accent-dark);border-color:var(--accent-dark);color:#fff;font-weight:700;font-size:1.25rem;padding:10px}
+#settingsOverlay .big{display:block;width:100%;font-size:1.3rem;padding:13px;margin-top:6px}
+.win{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}
+.winbox{background:#fff;color:var(--ink);border-radius:20px;width:min(560px,92vw);max-height:85vh;overflow:auto;padding:0 14px 14px}
+.winhead{position:sticky;top:0;background:#fff;display:flex;justify-content:space-between;align-items:center;padding:12px 0;z-index:2}
+.op.on{background:var(--accent-dark);color:#fff}
+.oprow{display:flex;gap:4px;margin-bottom:6px;align-items:center}.oprow input{min-width:0;font:inherit}.oprow.off{opacity:.5;border:2px dashed var(--border);border-radius:12px}
+#openSettings{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+.winbox select.op{font-size:1rem;padding:6px}.winbox .chips label{margin:0}
+#userBtn{margin-inline-end:auto}
+body>.win{z-index:90}
+button.confirm{background:var(--accent-dark);color:#fff}button.confirm:disabled{background:#ccc;border-color:#ccc;color:#666}
+.pv{min-height:72px;font-size:56px;text-align:center}.pv img{height:72px}.pv i{font-style:normal}
+.op img{height:34px;vertical-align:middle;margin-inline-end:6px}.op i{font-style:normal;margin-inline-end:6px}
+.drag{touch-action:none;user-select:none;-webkit-user-select:none}.drag.off{opacity:.4;border-style:dashed}
+.winbox input:not([type]){font:inherit;max-width:100%}
+.lbl{display:block;font-size:1.3rem;margin:20px 0 6px}
+.winbox>input{display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px}
+.win.large .winbox{width:96vw;height:calc(100% - 12px);max-height:none}
+.drag.empty{border-style:dashed;background:transparent;min-height:56px}
+.drag.dragging{background:#ffd54f;color:#000}.drag.target{background:#81d4fa;color:#000}
+.group{border:3px solid;border-radius:16px;margin:14px 0;padding:0 8px 4px;overflow:hidden}
+.group h3{margin:0 -8px 8px;padding:8px 12px;color:#fff;font-size:1.15rem}
+</style>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e;};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}, keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const use=load('heAacUse_v2',{uni:{},bi:{},fix:{}});
+let blocked=load('heAacBlocked_v1',[]), words=[], at=null;
+const OPENERS=['אני רוצה','אני לא רוצה','יש לי בעיה','אני מרגיש','יש לי שאלה','אני רוצה לספר מה קרה','אפשר','אני חושב ש','לא הבנתי'];
+const G={
+want:'לאכול לשתות לשחק ללכת לצאת לנוח לצייר לקרוא לכתוב לראות לשמוע לקבל עוד מים מיץ שוקו תה חלב לחם שוקולד שום כדור בובה משחק ספר דף צבעים טוש דבק מחשב טלפון מוזיקה סרטון שמלה חולצה מכנסיים נעליים מעיל כובע גרביים בקבוק תיק שמיכה כרית חיבוק עזרה שקט הפסקה',
+feel:'שמח עצוב כועס מפחד עייף רעב צמא לחוץ מתוסכל מתרגש משועמם מבולבל רגוע גאה נעלב דואג מופתע טוב רע חולה',
+problem:'כואב נשבר נקרע אבד נשפך נתקע מציק מפריע הרביץ צעק לקח לא מצליח מבין רעש חם קר ראש בטן שן רגל יד אוזן גרון',
+q:'מה מי איפה מתי למה איך כמה אפשר האם עכשיו אחר כך היום מחר',
+tell:'היום אתמול בבוקר בהפסקה בשיעור בבית בחצר בהסעה נפלתי ראיתי שמעתי הלכתי שיחקתי קיבלתי הרביץ צעק לקח אמר',
+people:'אמא אבא אח אחות סבא סבתא מורה חבר חברה ילד ילדה מטפלת גננת נהג',
+place:'שירותים הביתה חצר כיתה חדר ספרייה מגרש פארק חנות בית'};
+G.tell+=' אכלתי שתיתי ישנתי קמתי באתי חזרתי נסעתי יצאתי נכנסתי ישבתי רצתי קפצתי ציירתי כתבתי קראתי שרתי רקדתי בניתי הכנתי קניתי מצאתי איבדתי שברתי שפכתי לקחתי נתתי אמרתי שאלתי ביקשתי עזרתי חיכיתי בכיתי צחקתי כעסתי פחדתי נהניתי סיימתי התחלתי למדתי שכחתי זכרתי הפסדתי ניצחתי התקלחתי התלבשתי טיילתי ביקרתי צפיתי רציתי הייתי היה הייתה אכל שתה הלך בא ראה שמע שיחק נפל נתן עשה עשו אמרו לקחו צחקו בכה כעס דחף דחפה הרביצה צעקה לקחה אמרה באה הלכה נפלה';
+G.want+=' אוכל לישון לטייל לשיר לרקוד לבנות להכין לקנות לשאול לספר לשבת לרוץ לקפוץ להתקלח לנסוע לחזור לסיים לעזור';
+G.feel+=' בודד נרגש מאוכזב מקנא נבוך';
+for(const k in G)G[k]=G[k].split(' ');
+const CTX={'אני רוצה':['want','people','place'],'אני לא רוצה':['want','people','place'],'יש לי בעיה':['problem','want','people'],'אני מרגיש':['feel'],'יש לי שאלה':['q','people'],'אני רוצה לספר מה קרה':['tell','people','place','problem'],'אפשר':['want','place']};
+const NEXT={'לשתות':'מים מיץ שוקו תה חלב','לאכול':'לחם פיצה פסטה תפוח בננה שוקולד','לשחק':'בכדור במחשב בחצר איתך לבד','ללכת':'לשירותים הביתה לחצר לכיתה','כואב':'לי ראש בטן שן רגל יד','את':'אמא אבא'};
+const CAT={food:'want',fruitveg:'want',utensils:'want',drink:'want',break:'want',school:'want',emotions:'feel',pain:'problem'};
+Object.assign(FIRST_PERSON_F,{'חושב':'חושבת','מתרגש':'מתרגשת','משועמם':'משועממת','מבולבל':'מבולבלת','רגוע':'רגועה','גאה':'גאה','נעלב':'נעלבת','דואג':'דואגת','מופתע':'מופתעת','חולה':'חולה'});
+const AFTER={};
+[['לאכול אכלתי אכל אכלה אוכל','פיצה פסטה לחם כריך שוקולד',['food','fruitveg']],
+['לשתות שתיתי שתה שתתה','מים מיץ שוקו תה חלב',['drink']],
+['לשחק שיחקתי שיחק','בכדור במחשב בחצר עם לבד קוביות משחק'],
+['ללכת הלכתי הלך הלכה לנסוע נסעתי','לשירותים הביתה לחצר לכיתה לפארק לגן לחנות לסבתא'],
+['לראות ראיתי ראה','את סרט כלב חתול אמא אבא'],
+['הרביץ הרביצה צעק צעקה דחף דחפה לקח לקחה','לי אותי את ילד ילדה חבר'],
+['נפלתי נפל נפלה','בחצר מהכיסא בכיתה וקיבלתי מכה'],
+['עם','אמא אבא חבר חברה מורה סבא סבתא אח אחות']].forEach(([vs,n,c])=>vs.split(' ').forEach(v=>{NEXT[v]=n;AFTER[v]=c||[];}));
+const DICT='לא את אני זה אתה מה הוא על לי של כן לך אבל יש שלי כל בסדר עם היא שלך אם טוב היה אנחנו רוצה אז יודע רק הם יכול אותו אותך יותר כאן אותי הזה שאני למה להיות עכשיו או אחד משהו היי צריך כמו אל כך איך אין נכון לעשות תודה לו לנו שאתה מי זאת שם חושב כדי שהוא כמה פשוט יודעת אותה אולי באמת כי הייתי שזה גם זו עושה האם ואני דבר שלו עוד כבר שלא נראה שלנו מאוד לפני הרבה בבקשה הולך קדימה אומר יהיה יכולה פעם זמן אתם עדיין עד ממש אלוהים ובכן איפה לה קצת מישהו אותם לעזאזל אה לראות הנה הייתה פה אבא הכל ללכת בכל שהיא צריכה בדיוק אנשים אף לדבר חייב שוב חשבתי היית היום שיש מצטער מר צריכים בוא היו שאת חושבת קרה אחת לזה שלה אמא אוהב שום אחר אפילו אדוני תמיד יכולים יום חבר להם בטוח בגלל שלום ואז בטח קורה האלה אחרי שהם מדי רואה הזאת הזמן כולם איתך אמר רגע בן שאנחנו אמרתי איזה בו אדם תראה דברים מבין טובה בשביל בזה דרך אוקיי לעזור אותנו בבית בואו מספיק הו תהיה הכי הדבר תן לדעת כלום מקום כזה לקחת מזה לכם מתכוון ככה ביותר אוכל איתי יודעים אפשר וזה לומר כאילו קשה לכאן הביתה עליי להגיד שנים מת די למצוא גדול היתה שני בלי מצטערת אנו אלה שלהם לקבל הזו יפה ראיתי מנסה כמובן מותק מדבר ואתה נהדר עליו סליחה אוהבת אך אומרת בואי לעולם ממני רוצים הלילה והוא הבחור לתת האמת אחי ולא לשם עבור תגיד בית אמרת ואת בי מעולם מכאן כסף עבודה זהו מוכן ילד נחמד לכל בך עושים מרגיש רציתי עליך נמצא אכפת הולכים לצאת כדאי עובד בדרך חכה אי לאן עשה איתו מהר בזמן נוכל לגבי נשמע עשית עשיתי בכלל דקות חייבת שלכם בשבילך אמור מספר מכיר ללא מחר לספר גברת לחזור בעיה רע בא נלך משנה ידעתי מתי חייבים סוף החיים הן ממך חלק מאמין בחור בחייך במקום גבר זוכר הולכת הגיע הכול תעשה מקווה לב בחיים הבית המקום ידי חיים איש תוכל כנראה האנשים כאשר היינו לבד כמעט עלי מניח הכסף נעשה לילה למעשה דולר שנה שמעתי תראי בטוחה לגמרי החוצה ילדים קטן הדברים חשוב בין שמח הבא הראשון לבוא לחשוב הדרך מאז בחזרה אמרה מאוחר קודם העבודה אחרת מגיע להגיע בה מבינה ברור עצמך בהחלט לאחר כלומר השני יחד אוי במשך לפחות לשמוע אהיה מוזר ברגע לעבוד אליי וואו אישה כעת אליך העולם יופי שלוש מהם הערב אתמול הספר ואם הראשונה אתן ספר חדש מושג בוקר שעות לבית מזל להביא בחוץ ון למטה בשבילי אלא חברים היכן למעלה כולנו מקרה ראית ביחד שהיה עלינו להישאר ערב כרגע בני בלילה תקשיב אלו האחרון קשר באופן ביום בקשר אעשה בת איתה ימים מקבל ומה בתוך השם האיש תפסיק לשאול והיא הילד ועכשיו מדוע קח יקרה סוג ממנו עליה העיר העניין הפעם החבר הבעיה האחרונה שיהיה היחיד האלו לפעמים רעיון כפי חזרה למען בעוד עומד שבו אלי בנאדם טובים אליו מיד משחק צודק בפעם הלו להיכנס עצמי בעולם תורגם קטנה תני בלתי איזו לאכול לעזוב תראו בפנים לשמור יהיו גדולה לעצור שלושה קל הילדים להשיג הדלת הרגע אימא להבין בחדר חזק נורא הי רבה הסיבה מחוץ הבן יכולתי וגם לכן מתכוונת אתכם היחידה אמיתי סתם מרגישה האדם שאתם אומרים חוץ למות רב ראש נו להתראות אדירים קרוב שתי מתה גרוע לוקח מכל נראית פנים להשתמש קוראים חברה ממה הראש מדהים ילדה המשפחה והם מצחיק חושבים קיבלתי מצאתי נגד לעבור ליד שאין החברה לקרוא לחיות מוכנה חמש עלייך חיי פחות באותו מפה הבנתי לנסות ביי ארוחת אבי נגמר שהייתי בשם הבוקר יוצא מדברים לשחק אחרים לפגוש דם פעמים לנצח תחת חודשים הבאה להתחיל ואנחנו הטוב לגרום הא סיכוי להמשיך לישון שמעת אהבה שמישהו שעה נהיה מאשר הגדול אותן חצי בקרוב תגידי סיבה מחדש לבדוק נשים חכי כשאני מאמינה מגניב בבוקר שכל מדברת לחכות מתחיל פרק לכך שאלה לקח צוחק בנוגע לשים מכירה נותן אלך חי מעט המכונית התכוונתי חדשות צוות משפחה זקוק מתחת להציל גמור הזדמנות מטורף שונה כאלה מעולה וכל ויש בתור לפי ניסיתי סיפור בערך מים לתוך תסתכל דעתך זוכרת יין שאם להרגיש חוזר עזרה רציני עונה שלומך אפשרי מחפש הסיפור חתיכת שכן המפקד מעל הלך מלא שאולי אנג בצורה שומע נכנס להפסיק החדש שווה עניין פנימה כיף חדר חסר ורג כמוך ראשון אסור לקנות מאד להתקשר מייקל בהם בעבר ראה להראות מצב ברצינות נתראה נפלא מוקדם אינך שתיים תדאג להגן כלל מאיתנו בחורה בנות עבר במה טעות משם הטלפון רצה שקרה שזו להוציא כה עצמו המצב למרות הקטן עצור מיליון אקח מסוגל להאמין במקרה ידע שבוע איתנו נוסף חדשה אמרו איני כוח גברתי גורם עליהם לעבודה מוכנים ידעת מאחורי ים האישה הכבוד מידע שאלות לכי דין בצד נעים כשאתה באתי מפני מבטיח קשור כשהוא כדור שאמרתי בחיי שמחה קורא נתן מעבר תוכלי מס חולה שונא לפה המשטרה במיוחד ימי שאוכל קפטן מעניין יצא לאנשים גברים אשר ניתן בכך ככל בעיות מושלם בעלי לשתות אראה בעל הלא אגיד אוהבים לקרות שרה מין להכיר ארבע אלף להתמודד מניחה למקום קפה הבחורה אינו מייק יי ישר לשבת לעצמי בראש מחכה תקשיבי נשאר פיטר הבת אלייך שניכם עובדת לשלם מן תוך לטפל לזוז המשחק באה עשר לדאוג פרנק שצריך אש ללמוד תהיי למי מאיפה לעצמך ממנה הלב לג מתוקה רוח למישהו חג הנשיא ספק דוקטור התחת בעיר המון החולים מוצא לחפש לחלוטין שהיית הלוואי רד שמי רחוק התיק ההוא אנא מילה חשבת הללו אמורה מול אליה אצל עשינו הפנים שוטר שנינו להחזיר מערכת מצוות להודות שבועות מתוך לתפוס לפגוע מיוחד רוב לבחור טיפש אלינו במצב אחזור תעשי שמה מכן התינוק שנוכל להפוך אח בחורים יורק נעלם רואים טום מצוין לגלות לכולם לחדר היד שמו בעצמי יכולת תחזור הנכון מתים טובות אביך אצטרך להסביר מישהי הארץ שאמרת תביא איתם טלפון נצטרך ייתכן שאנו השנה הדם לשנות חבל אינני כבוד המשפט המוות רבים צא באמצע יעשה סלח יימס נמצאת לרגע החלק להשאיר שניות בנו שנייה חכם הודעה פני מידי ליצור הגיוני תירגע בעצמך לברוח בעצם לבן אכן השבוע יד כולכם הנרי מצפה אהבתי בסוף כלב מכם בשבוע תרצה כזאת ההורים עוזר לעמוד לאחרונה דקה לאף לאט צעיר ישנה עובדים אופן צודקת גבוה הקטנה שקט הילדה גב הידיים הקטע עדיף אוקי ריצ ישן שעשית סאם להסתכל פי מבקש מסוכן מתוק עשו תמשיך דוד תוכנית נשק מתאים דני תינוק עשתה שש מיס מצא משוגע חם המדינה ידיים נמצאים צורך מחפשים בכלא אשתי לסיים אהה עולה מעמד עלול לפתוח הוד רצית לארוחת מקס עבד כיצד קול הלכתי לבקש לחיים החברים מצאת שב מנסים חמוד היטב שיחה תנו בהצלחה האמיתי דיברתי אילו קווין רופא הפה הרעיון נדבר יוכל מאחור תחשוב יעזור שניים הבאתי בשעה האחרים שתהיה שעשיתי תצטרך חן לשלוח לצפות לשעבר אלכס למשטרה מכונית התחיל מדובר ריי החדשה יו אדון לחץ אגב לתקן חזר שראיתי שלח עבורך שמונה נוספת אמורים משום באים פול בוודאי להחזיק מנהל זוהי בעבודה תלוי בינינו שטויות בסביבה תפסיקי המלך להילחם מצאנו נשבע גאה תלך מפחד המוח גרם עובר לכו קיבל נתתי כלבה מכיוון ואל ארבעה מסתכל במשרד אחותי שאף מסיבה השאלה כמוני שעבר התוכנית המים תדאגי העיניים הוגן שתוכל זקוקים בקושי השאר ניק עוזב תמונה בשנה אתקשר סיפר השנים קיבלת וסונכרן החדר כשהייתי בשקט ועל מצליח שונאת במהלך מפחיד כואב גר להעביר עמוק שואל שכחתי חדשים הבאים ניסה ודאי זקוקה שחור סימן הרגשתי חיה לאל זוג הלאה ארלי ארוך וג לוודא אישי חייך לנסוע אשמח אחורה קחי הגוף רלי הגדולה בערב יגיע שאומר מעדיף צהריים עורך קר כרטיס חכו נתחיל שיכול לבצע בטלפון מלאה חופשי ברירה שמע החוק סרט תישאר המולד סבתא באיזה לשום אן נהדרת הנשק עומדים טועה הרכב האל נקרא עסקים סי שמך יקירתי האבא שים בפני ואין יאללה פגישה עומדת מלחמה סגן שהיו הצילו במכונית מתחילים הבוס פעמיים הצוות שג שון עבורי כאב הסרט השנייה לקחתי אלן יוצאת תמונות הסוכן ועוד הספינה עיניים הייתם שינוי שומר כלי שבע הופך הבנות מכירים האחרונים להוכיח אנשי סביב לסמוך הקשר הסוף לכתוב פעולה בוב ביל עין כשהיא זוז הצהריים לכלא לואיס שליטה עשוי דניאל מחזיק סיפרת ברחוב לבנות מקבלים חולים נזוז מציע עשרה הדין המידע רי וני להכין בלבד אתך תוריד ישו לעלות לאבד למכור שבה בירה התקשר מוכר שגם כתוב הרוחות תמצא בסופו בוס אור השעה החדשות עסוק שייך ראשונה לענות סיימתי המילה כזו הג נחמדה מרי האהבה העובדה שתוק השולחן מעריך עולם שניהם להניח לבלות עלה המטרה במהירות השיחה עזוב הגב ולי שמור לרדת אמש סוכן הכוח עסק נקי המספר חברי להכניס אדי הארי קצר טעם יוצאים שכולם לס מלבד עסקה במשחק מובן מסכים חושש תתקשר לזמן דומה הגיעו ריק הגיעה מבט לבקר נראים התמונה פתאום שאר הצלחתי באת ין חמישה הים סם גדולים כוס בעניין שינה הרגליים זקן ייק להצטרף טוני צעד אממ קלארק בדיחה תנסה להוריד האחרונות מסביב כריס אריק יכולות אביא שאנשים קראתי כועס להרוס בשר שאפשר להקשיב הגעתי מראה כלשהו האוכל אק תעזוב מבינים מתנה ייקח לגור תיק שונים משתמש לאמא מאחר אמיתית חוקי מאות נוח מצאו ברוך רגיל עזב מאושר ההזדמנות שישה משחקים המלחמה הפתעה ניו איבדתי נמאס תעזור השיער מגיעה שזאת הנקודה באזור לאסוף קבל מילים באותה המזל המפתח תסתכלי סגור בטוחים בתי מהיר למוות הטובה הכלב אשתו תאמין מבלי קרב רבות לכמה אוו הגעת וחצי סבא בר מיני תקבל יושב הרופא תשכח גישה בנים רצינית שיער יחזור בילי הרגל סיפרתי בכדי אספר סטיב הגענו נתת מגוחך שיר מביא חשב טומי רצתה אמת בובי להתחתן כיוון לאבא להציע מהבית חומר להחליף שקורה קטנים כוכב משקה ידוע הולדת יחסים קו האוויר קייט איימי איננו הקורבן זכות חייו הורג אוויר מנת אחיך תא כתב בקלות הכדור כולו פתח חוזרת פגשתי מארק להיראות כשהם הנשים יעבוד אשתך מאה תוהה תשמע ולכן הבנת הטובים ברוכים יבוא אחות משפחת אדום עצוב זוזו לרוץ ייסון פתוח גבירותיי סמל השמש שוטרים דלת למשרד בשום מגיעים ואולי העסק רכב אליהם דן כולל אמצא הממ להזמין חמודה זהירות דיברנו אחרות לשחרר רעב מסוגלת תחזיק משקר לאהוב עצמה לעיר שאי שמתי אד שנתיים חזקה סקוט חירום רבותיי התחלתי השיר תספר מודה אחוז אחריו האש איכפת לאתר יראה שכדאי המשימה נוסע בלש לחבר לזרוק בעלך ניתוח לדעתי אצלי לרקוד מוכרח הרוח לשלוט צעירה מעוניין מודאג העתיד עץ וכך ועם באמצעות פרטי מפשע לשכנע בינתיים תאונה ואיך תיתן במשהו בגדים דון אינה אחריי חודש עוף האור תפסתי בריאן שהן אישור חלום מבטיחה תכנית אמריקה לנקות קרא נכנסת הצליח צריכות ביקש ניסיון רוברט שותה רגל יומיים שעברה לוותר לפנות נצא מתחילה ניקח התפקיד להיפגש טרי בתחת לוק פשע גנב מסתבר גבירתי חוק מחפשת למשהו הבאת ראיות וזו מכה הפך עברו קלי אמה החלטה מטר וולטר שאלתי נהג אטפל פיט אשם קיים שבאת שחשבתי ואי ממשיך לשכוח עשרים נחזור התקשרתי קלייר מזמן תה תשומת הקול ביקשתי לכיוון הבחורים בשבילו הצד למשך אנה ומי משרד הקודמים מאט תבוא שתרצה הגבר במרחק ליום התשובה בידי שהייתה הביא כשאת מתגעגע עברתי מאמינים מקבלת ואן קייל שאעשה עתה שלם מקשיב תתחיל ערך ענק חשבון יקר חברת שבי החתונה ללבוש קרובים תאמר מעורב וויל טיפשי לאורך במיטה הממשלה נושא אנדי רייצ לילדים למיטה לוקחים ספרי אדבר צו הלכה תרצי דיבר הומו שקר צדק סונכרן הראשי מלך הצלחת תיכנס משמעות קחו התעופה למנוע משטרה קונה העניינים לדמיין קי חשובה אליס שנמצא בכנות תיקח לוקחת לסגור המטוס ידידי שישי תדבר שרק חזרתי מרטין להרשות ידעו סביר לגנוב צוחקת צופה מתקשר תוכלו טד דיוויד דרכים הימים למדתי פיל אינם המסיבה קום בצרות אמי ני נשוי שבועיים דו הרצפה ארה תקשיבו הקבוצה מסיבת תגיע השגת דיברת זהב תסלח מחבב הלכת שומעת אפשרות ארד להרים מק הפשע בדיקת קולונל קניתי חברות בסכנה הרגשה הגנה לצד הלבן המנהל ארוכה שמת חיות שכבר המשרד אשמתי נסה האדמה נמוך לקחו בגיל מחכים ההולדת רעה הגברים קיבלנו איי אצלך להירגע תיזהר פרופסור אום טיפול לזכור שלישי סיפרה מדהימה כלשהי לאחור ובכל בהתחלה מאושרת הדירה ואף בנוסף בתיק שאל גנרל מכתב ליסה דולרים רחוב הברית ולמה יקירי לעזרה החלטתי ריאן לבין לגעת מבית לנהל צרות איום כלפי ימין לחיי דה הישן נורה בעיקר שמשהו דואג ושוב פחד גרה לילי להציג פרי נתנו השוטרים הבגדים תוציא מזהה לעצמו מחיר תקווה תמות בעד נהנה אמילי להן הקרב אחותך משטרת משלם נוסעים חום מטרה ללמד ישנם האמא עיר בימים השינה תזוז גדולות אמן נאמר לעקוב להיפטר האבטחה שאבא רוג צד נקודה שחקן מוטב המפתחות עבדתי קרטר הרכבת הבלש אהבת נקודות שיחות בעיניי אישית קים כוחות חוסר ההיא פגע לנהוג גיבור תשובה רגשות השוטר תפסיקו מהנה להבטיח בפרקים מרוצה לשיר שמן צבע למדי מכך דייב למקרה לובש לשקר המחשב גבוהה מגעיל ירה שיכור נפל יתכן להחליט עליכם אוה לנשום ראו לבטוח החוף טעים בוכה הפסקה קראת משתמשים רעים שמות מג האהוב לארי בהריון השטח נותנים קוד למכונית כועסת כשזה לשני המקרה למסיבה האנק נותנת בטלוויזיה לסדר מבחינה לקפוץ תבין לאדם קוראת מיוחדת מולי השופט לסבול מהן קסון בשלב והייתי ורק אבטחה נא הבניין שהכל באיזו הצ משפט ואתם שניה עזבה העסקה תשע אבוא ראשי שכח כבודו יורד להסתיר למרבה שיכולתי מוח לוח דודה חזיר שנעשה לאיש כבד מקרים ביצים התכנית בג השתמש נתנה מטפל המילים בעצמו שתעשה קיוויתי ביד אליסון העבר אנני תפוס פנוי הגברת יצאתי לפתור שהיינו איפשהו שותף מצויין יוכלו תניח ארצה הזקן להתנצל מריח השותף להתרחק לאחד ימות לשרוד שיניים בעזרת התמונות נוספים שתדע תרגום מודע אמך דירה קבוצת מקסים חור רומן מזון במלון סוד ביטחון שתמיד איכשהו לשבור השטן טבעי בניו השבט משפחתי קרן שנראה מפחדת שרציתי נגיד השתנה אביו האחד סיימנו שכולנו חנות תהיו צבא עצמם עוזבת היחסים מקומות אדמה זבל אתי האב חמור תעשו קבוצה יכל מסוים חשבנו ראינו חוזרים תתרחק הוכחה למשל תלכי סוס סומך בחינם ניסית וש והנה סופר בדקתי קסם בחנות בקרב סלחי מתנהג לכבוד מזכיר חיפוש אהב שכר פועל חזרת מהו מתכנן תהיתי לנחש בשבילנו הדוד חייל מועדון משוגעת מפתח החומר נורמלי להסתובב תעצור נוספות האח אפס נייר גיל גוף ההחלטה סטיבן היחידי השאיר רוז דר החל תקוע סע לילד נעלמה נכונה הצבא ונס צדקת לדרך ששמעתי ישמור שאהיה חיפשתי מושלמת דאג בהתחשב המורה לחגוג מורה במערכת תקרא עייף יל קנה להזכיר אחריות ברח ראוי איתכם ארתור שולחן קטנות שלעולם משלי תצטרכי הקו מכוניות דעתי מוסיקה מטוס ריח הצעה הפגישה הטבעת ננסה קלה עצרו ואבא אלפי לברר מזוין סתום רץ מגן דוק אקבל דווקא השעון במרכז מפריע שמעולם יחסי מלון ההודעה חכמה להאשים מישל החולצה מרשים נמשיך בתא מפלצת שיחת לראש למשוך ועד שיט ההגנה עדין להפריע עברה הקפה רבקה ולאחר בכמה שנות תמשיכי צאו תחושה המלכה אחריך מוזרה הכאב מאוהב תרופות תפתח השלישי מסובך צר לבכות מצלמה לחתוך הקיר מראש לזהות לקום באו המאמן טיילור בעיניים רצו לנשק תוכניות שולח הכרתי הלכו מעדיפה כדורים עזר תדע בדירה שרצית שיהיו עזור רגליים בחודש עדן שעתיים איתן חסרת הניתוח שירות בדם הנראה ועדיין ארלס אמיתיים עשיר נזק קרובות תירה למלא קרח לחלוק המתים גרועה החוקים הכוונה האמיתית השער תחזרי תשאל משאיר נוגע בסיס קלואי הכביש לדעתך תשתוק עצבני היפה נער מעשה לבטל לשאת וכעת המצלמה אוון חזור מצד החקירה בסך רשמי הבעלים מורגן לפעול ירצה מממ שנקרא לאיזה יימי דופק והכל מופתע מסתובב נפגע בידיים היקר עוברים שימו השחור חשוד בעלה למשחק המערכת סכין בכיוון שיקרה מתו מכשיר קשים לרכב קשוח כאלו מחבבת טיפשה לנוח וכמה להכנס תתקשרי איבד סרטן יצאת להפעיל בסרט למשפחה לאור להעמיד מבצע הנכונה שריף האי לוסי נחש ניל בחירה מבוגר לזכות תחשבי לקחה בדיקות אב ורבותיי קולות קארל מעלה לכולנו אדיר עמוד פארק לצלם עצמנו אזור תצא האחורי ההרגשה יקבל הצעיר מביך באש בחורות ונראה מהלך מופיע ידעה אחרונה דג להכות אסיר סמית בשנת נייט שתוכלי להפסיד שקרן לעוד האף יקח בתיכון גרייס הרחוב בארי ישירות כנה עור לחקור יגיד יתר שדה שתגיד סיכון משעמם תקופה מכדי שלחתי דניס מחשב בקבוק הגדולים מבחן כלבים הכתובת הבנים נפגשנו שמאל אדאג מייד חלב תירגעי אשמתך נכנסים סוזן יצאה שאלך מוזיקה אלוקים משימה כותב רובין החלון סדר אחרון גרג אחלה תשאיר שאמא מבקשת שלהן בכיתה אחים קראו לעוף סטין נעליים הגג רמי המשך המיטה אעזור מסוג יעשו הזהב אוכלים המוזיקה אשמה תוצאות גשם באחד תישארי תשמור שלמה סופי מתקדם מרכז טבעת מתנצל טים שימוש הבנק לעבר ציפיתי סלחו לחברה מסע העזרה ראתה שהגיע אווה עוזרת האנה סיבוב בקול שבת עמדתי אנושי ליאו המחיר השיניים פרחים חיילים לבנים נקודת דיי במלחמה לעניין עצם שכחת צעירים אנרגיה ישנו לשוחח יגרום להרוויח רשימת בודד ילך החשוד תפסו מריה קצין חקירה יצאו להעלות נשבעת כחול החלום כפול ברכב בשני קיבלה לרצות אמנדה תיגע שר ער מותו לבזבז אבדוק עוזבים סנט רוס חזרו חופש ששש טס סודות ברכותיי טיסה חסרי רעיונות עסוקה גיליתי ראשית פטריק נלחם עבודת זוכה רכבת תחזיר למסור לראשונה הזמנים באנו נשארת ימצא מסתדר ירד שד שראית שמאלה בדיקה מיץ הסוד הנושא זר לשירותים שעשה שמגיע נערה רעות שחשוב הכניסה הראשונים מוצאת האויב באוויר להתנהג הנעליים מוצאים בנושא במועדון הכנתי הטובות לאישה תעלה נה חתול מכונת גן רוק ניקי תביאי מגי אגיע טלוויזיה לחלק יגיעו סיימון הבחירה הכוכב הסירה ספרים באינטרנט סנטה נוהג אשאר בריא והיה תבדוק ציפור שמר בזהירות כול מותר תסתכלו במים סיקה המטען נולד תרגיש ההיסטוריה שומרים הסיכוי גאון רשימה הטעם מכות התחילו הצער התובע התחלה ויקטור העץ שעדיין אבן קטע הבטן שפשוט ישנים מחלקת גארי תגידו אלכוהול תגובה רגוע מקור אליכם חה החדשים עוברת למר אוליבר שבא במקומך בשבילה סטן ויותר מצאה מהי מצליחה קופר הקרקע יורה הגבול לדחוף לזיין יף נגיע בשטח שיעור תענה זכור השארתי שונות במדינה אנגלית תחנת הארור אתו הצורה בטי שיותר בדברים היסטוריה לחתום מונית מטורפת אצבעות הקטנים להיפרד הקפטן חד טביעות תשכחי בלה מסוגלים דלק ייתן הרי מנצח נוראי חלש לטלפון מרגישים יעלה בספק כמות הזוג פיליפ וחשבתי העליון מעקב לסלוח מעלות ההצעה לבסוף נסיעה פיצה מטופש נשואה דגים סובל התקף ואפילו יפים נאנח האחות תשיג המושבעים למצב חשובים מחקר הכרטיס סיפורים להשאר עברנו מתקרב ליל תאמיני תועלת צפייה שבאמת הקיץ מתגעגעת בדבר וליה מספרים תתעורר תספרי שנשאר אליזבת למים באנשים המתנה קייטי דונה הרע עוקב תגרום מרגש חבוב הבטחתי התקשרה הזכות שעשינו חיכיתי בום שבט עלולה מסר אמות מטריד ממזר לדירה בחשבון זואי בוודאות שנלך במטבח הלקוח רוצות להופיע אות הודעות דברי בתפקיד זמני לקבוע הלן להזיז תרופה פתוחה בדלת הביצים ימינה ראסל לחסל השמלה בתמורה יה האדום מסריח אכלתי פרס לספק שחרר ביער ביטוח עמד ונסון עדים טיילר ינה החשבון תפקיד אומץ איבדנו דייט להתקרב נעלמו היכנס הטיסה בנק מוביל שתהיי הכלבה ור פרט שאינך יכולנו יודעות השגתי חייה הסיכויים דורש וזהו המבט קתרין סרטים קני המזוין גז כנגד ירוק יציב האזור טינה הירח שוקולד לפרוץ לחנות נס מסביר תנועה מרק וזאת הקשה הריח בקשה תאכל חוזה רחמים עזבו הכומר הישאר נשיקה הראה מידה נשימה באף סיטי במשפחה איבדת התגעגעתי ספורט הסתכל מסכימה הכוכבים דוחה נדמה מטרים מעכשיו כנס הקסם ענקית בכוונה התינוקת הקריירה נעבור ברגל לורה שטח הזמנתי קרול משלך העור שמצאתי שנהיה בנוח התקשרת ממתי סיימת לדון לבי שעל מתישהו לרופא המין רובי תשובות מהירות ההבדל חבורה בהן אצבע יפהפה זרוק שיעורי להתקדם הז הרגו כתבתי מינית וידאו וינסנט בכוח הפרצוף לוס לאיבוד נישואים שאתן שלושת המראה זז שניתן מסוימת גילה בהרבה מזג שתרצי מארי תנסי נחשב יצליח הישנה לפחד דבש יכלה שמחים הצלחנו השריף ארוחה נקמה ניסתה נשיא חשמל בשירותים להביע מהעבודה שומעים בעתיד נכנסתי זיהוי מולד יא בנך וי ממשיכים מצדך הצלת ולראות פוחד חלומות בבר טוד מפקד ופשוט בגללך מלוכלך פגשת לוודאי תינוקות שלושים מסתכלים המלון אנדרו רוחות שעון מקרי מאשים האוטובוס השניה מבריק האצבעות משלמים צאי רשת מצלמות הנייד מעלתך גרמת האצבע בטעות הגרוע לויס מרחק שלג ברמה מבפנים במסיבה התנגדות לומד החזק חתיכה הופיע התחילה חיינו מפתיע חוקר רוץ רצון להוביל אשלח הראיות בדרכי סאלי להגיש נשארו פחדתי בחלק דרק המכתב מוזרים הכלל ציוד הסכם חמישי ריקוד גבי מסכן עקב מהסוג התכוונת מאבד התרופה תחרות רפואי בהמשך כולן תזכור יראו מספרת חף חינם בעלת גורמת מעריץ לצחוק הנערה ברט תומאס לצערי ברוס צורה זאק להוסיף יריות עבורו תתני קצרה הספה מכולם קייסי הקרח יכלו לארגן אמריקאי יצטרך בתוכנית החזה שכמוך הקרוב קולט להורג שלב התרופות לתאר תרים המכנסיים מדינה זכר כף משאית התא תפס טיפה וכולם שבור כרטיסים אשה הגישה רעש הספרים דופן משקאות הכרת מלכתחילה זמנים להסתדר הבעיות כוכבים לדברים קבוע תשלום פוגע חשבו להודיע רג בשדה נאה ליהנות עייפה סימנים הרחק כולה המחוזי אקרא אימי נופל לעתים כומר רשום הרגיש קורבן שואלת גרים יצור מומחה שיקרת הנחתי פרטים שוד החיות עצה פרד התקשורת שתלך מהדרך שמענו גבינה אישתי ורדן בבניין אמון כתובת הכלא סר לעיתים חזקים טכנית עוצר לידי בקטע אירוע שייכת התיכון עצמית ירי נוסעת טוען הבר כלא לפוצץ אמיץ האחר מלחמת שתדעי קילומטרים לוקאס מלכודת חיל זהות הכובע מילר ואחד הנסיך בוחר הכנסייה חש מודאגת אבקש למדת לובשת האחים הסוס וושינגטון מהירה ודי אליוט בוגד גאס הלימודים מסתכלת רגילה ואחרי לצ יהרגו מהאנשים עזבתי רפאים ניפגש עושות טרמפ הביטחון תמורת הזבל לערוך החנות להפיל תעזבי הארוחה חוקים רחבי אלפים מאושרים טובי ברחבי טירוף פלא להשתין סמוך בארון בקומה דואגת עבורנו מתברר אגרוף להתערב תסלחו השאלות מההתחלה דעת ראיתם הסבר טעיתי לחם לקוח גרועים רס כניסה נפלאה נצליח אדע גריי עוגה תתן קיימת מערכות בחר אמ חייהם שמים עשיתם שאלת אחריה במורד לראותך חומד לנגן המסכן התחלנו אחרינו בשל ליז רומנטי הנהר נשואים ספנסר רביעי המשמעות שבעה לשתף אושר נשלח הפרטים לעשן חוששת הלקוחות רוי בעקבות תאריך סו הלכנו כשאנחנו המושלם שלחו אוליביה בראון תצליח אמונה לקראת סוחר עלולים מחשבה הציע בספר החירום הטלוויזיה השלישית רשות גדל השטויות חמה שמש הדואר אחיו הקדוש ברשימה שבר בניין אוסף לחשוף ימצאו בארט אחכה ידענו צירוף תמשיכו לפגישה מקל בל גלידה בובה הורים שאכפת פעילות גופות הכוחות מוחלט לטיול סימני ריד דחוף האות הסכין קיי האפשרות מתקן מוכרחים ניסו הטבע סודי הנישואים צפוי מלאך רודף יעבור להשתנות מושך וינס הבה ללחוץ בגודל משקרת פשוטה המשאית רושם לעזרתך זקנה להתעסק נמשך יישאר רצינו המכונה ונתן לקוחות בעיני הבמה לחוץ שעושה סוכר שחורה שהיתה מהצד האחורית הבלתי תאהב תכניס נפטר אתחיל אולם קט רות שמצאנו שותפים להפחיד חשבה האנושי זיכרון כמיטב לינדה נחמדים מופע צחוק איאן גורדון הביאו הקוד חמישים הרס אצא הבחירות הציל צופים בלב בחברה דאגה הקודם יק פרנקי שמעתם צדקה מתערב נפגש נניח החברות אשיג אזהרה נהנית יפות פייג הנשמה אסון שולט ינג עברת הסוכנת הצוואר נדע עורכי שאלוהים עתיד מצידך נגמרה ארל מסלול אוכלת להתחמק קליפורניה מתקשרת משוגעים כובע הבט תסלחי השפעה בדרכו הרשימה מרקוס אפשרויות זרים היחידים הסמל המחשבה להצביע הר זאב שופט הציוד הבירה רעבה איכס הולי המחקר מסיבות ברוק ספינת הארנק תורך חולצה להזהיר רנדי לטוס היכולת ניפר בחצר שוכב לתקוף נפש מבלה השתגעת יפגע עקבות לחטוף חיובי בייבי להצליח היילי אשאל לשחות בסביבות הקשב הרגשות ניסינו המספרים שלילי לדווח לטיפול בשכונה עצמכם המחלקה אכזרי עצום האורות ווקר שנתת מתכוונים היקום שלכן הבין החשמל שהבחור רדיו בשלום ומתן בעיניך להעיף אלוף עזרתך שמוק בפארק בתחום הסתכלתי המעיל מזיין קונור שהרג אמנות מלקולם גבול רמז תרגע ושם כמוהו ביניהם מחזיקים השראה התנהגות זכויות ממשיכה נעצר הנהג הלחץ מבולבל משלנו שאומרים ריילי מעוניינת לקיים ארצות אצליח יבואו להשלים תאמרי פרדי שחורים בשנות אתר שיקרתי חתונה ברית לנצל נותר בבירור תופס ייס טיול תשתמש לוחם ביקשה עמדה לכבות הקהל מעריכה בארץ ליפול מאוהבת פיצוץ טעויות פוטבול נפתח לדלת שאחד שימי תנאי לעת פגיעה אחוזים הפסקת במוח עבודות הכדורים הלהקה באלוהים החלומות גבריאל טקס ולעשות החלל ביקשת חלל בודק במידה מבאס שתה הגורל ספינה דואר לרדוף הוראות חוש סוסים תדאגו להשמיד גנבת למועדון טיפוס לחתונה מפסיק לנשים שעלינו הטיפול להרבה קארן אביה מיקי בניגוד כשיש נשמעת מאלה יפס אבוד ייגמר תגלה הנתונים וכן החתול מתנות אעזוב בסגנון כמונו להימנע חוט ברוכה מחזיקה הווארד יביא להביט מפורסם בלעדיך שעכשיו ואמר אכלת בגדול נקבל רגילים האדון החליט ושל הקורבנות תלכו לבנה מוציא בגן המבחן ברי מנהיג הפרס התיקים הורה אשלם ולך קרלוס התאמה מהכלא משתנה התכוון לצעוק שווים ואמרתי ואומר פותח מחלה הולכות לרצוח קיבלו רשמית ברחובות פחדן שיין גוסס באמריקה יפהפייה בכיס שפגשתי כיום יניה מחשבות אלימות משתמשת בושה בוטח עזרתי עליהן תענוג עוגיות נהגתי התחלת סיבות ואנו סכנה השמות העם מעצבן שרוצה במישהו הגשר בהיסטוריה המתאים קארי פניו המקור הצבע הזמין במרתף כשהיית השאירו נסגר זהיר כתבת טדי מנהלת מהיום מקומי בורח עיוור האנרגיה כרגיל שארית חודשיים טרייסי לטובת הכרחי המיקום בלגן עלוב ליבי רגיש ראיין אלנה ראיה הברכיים תיכנסי לורד הדלק אורח סירה הצלחה להסיר במעצר וניור יגלה ארון התוצאות לרחוב פתרון הצעד העלמה נכנסה קהל הזיכרון יוצר ולתת ינא הבטחת ולס פלילי טיפשים רבותי העין צבאי קן בכסף האמנתי רון שלחה בנה הזמנה קורים נהדרים ליותר דרכו המ ובגלל משחקת קצה גולף שאפילו תחזיקי בזבוז נעול תואר ירח נט יושבת לסוף יאנג בזכות לבדי לעצמנו מסוימים להסכים לנוע מעורר קנדי עצמות טמבל החום נגדך ששם החשוב לתמיד בתקווה להתכונן אמצעי כיתה אשראי שכמותך טי להתגבר וויליאם המפקח נאכל ברשת כתבה ידך מבקשים משמיעה להתעלם תמצאי תפתחי לתפקיד גרין השעות מבחינתי תשמעי האשמה המסמכים מאי בשורה מצפים בשמחה מועצת גילית פרנסיס יהפוך מגלה וו לונדון הון מלח קנית זול הפעולה זוכרים עצים תעודת לפטר יחידה הכרה לימד מחורבן תעמוד הקלטת מכין תפגע לשקול ביתי מקצועי צילום הפכה מעז מגע הנישואין קריאה ענה קשרים אשלי בניסיון תדברי עשויה יתרון הרופאים חלון לחפור תעזרי עזרו קלאוס האורחים בות ננסי בחייכם סיים מהיכן למחנה הבשר לשנייה לילות המושל ניצחון תפסת בד יהודי מייגן ארור מיוחדים יושבים זורק אדוארד הכפר תרד קינג סטר עצובה יצר אפגוש בייסבול משער נינה הקלה אנוש בלונדון לבוש בראד כיסוי לכבד עבדה מזמין אצלנו הפחד הקודמת תקין בגללי החליפה לעתיד שאלו לכסות שילם קאט האמריקאי המהיר הפכו הסיכון יחזרו דמות לאשר ירו למערכת ארץ סרן קשות דאגתי תקף לתא הפרטי מקודם חופשה המעבדה בטן היקרה ידידים הצידה תקיפה ולהיות לשרת בתחרות שתבוא ביג סידני אשאיר המועצה רם לצוות הדלתות צפון הפוך מאק להשתתף מצוינת מוכרחה חתיך חרב בפה הפרחים מרטי יאומן משקל נעדר עזבת הקדושים גורמים המסלול שקרים אלברט ואמא המופע נשבר הורס קיטי ריימונד עניינים להשתלט במילים כרטיסי עשויים רוני נראתה אודרי למשפט וולט לרוב היער נגדי הרשה בכם בהיריון יפ עו ריקי הכה ליידי חלקי אורחים צוחקים לגשת הצליחו תחושת אמשיך תשמרי ברורה נביא מכנסיים לבדך מטפלת תשתקי שאסור במסעדה מעצר נישואין מאסטר וירג בים תביאו חלקים מרתה קצב בנג בוגר בתחנת הנסיכה לכסף בחדשות בינך כללי מבוגרים תיכון משחקי הפסיק פונה לגדל וליאן הצעת מהעיר גרנט ישנתי הסיום עובדות מאתנו נדיר האשראי נעלה בשידור יחידת הביטוח משני שנת שיוכל החיילים לכולכם שאינו החיה שרלוט להתרכז לשרוף שנית לבשל תפסנו החלטות קבלת דיווח ידיד דוב בהקדם שמלה סכום עבדת הבדיקה מזויף במחנה בקצב ההתחלה באתר בחרת לחוף השתמשתי לים וב אוטובוס לפתע השיג הומר פקודה בגוף פנה מנחש תשאלי בקולג הרים סיור למלון לסיבוב תירוץ ריס דייויד בכוחות ליין התחנה למהר נקווה נבדוק דרום להעיד כדורי מכוער בעניינים השירות ותראה לקרב דילן בצפון לאפשר מניע אמו עובדה קלות נחכה תהנה איזשהו עונש גרמה שירה יקירה הישרדות לגמור מקנא למענך הטיפוס ראשו עשירים ציד חלמתי וכאשר ברברה סיום פרופיל מנוע השחורה מטה פולי למלחמה מצלמת מחנה נאמן הורגים ליאם מהחיים החזיר מאמן בריאות אחזיר שהגעת נוראית לחייך הלאומי לגבר מכשפה אשים יבש מוכרים ערה העסקים רמת מנקה תסתום אימך נסי ימותו נפגשים השירותים תסתלק החפצים מציעה לעד בגד אכל פרצוף שירים בוני להיום מתאימה נלחמים שונאים התאונה בשוק נטלי לניו להיעלם להמתין להתאמן למד מתעסק עבודתי קילו לנשף תקראי נשארים תבואי להאכיל תהליך כביש המיוחד נסיכה המנוע שפרד הציבור האישי מלאים נעימה מטען עולים שער תמצאו מוניקה במאי הסתיימה יצאנו שחזרת לתמוך מכירות קולין בשבילכם לורן חשבונות האחרות חייבות חמים מוריס מוגן קרוליין נייד חיוך שמפניה לקס לגברת רופאים אתכן נאום ששניכם הודו בשליטה פושע בביה נשיג שולחים כדורגל האלים כפיים השארת מיקום קוף האירוע אוסקר מטורפים ביליתי המזון לסגת צרפת האוקיינוס בדרום אחיה בפניך בעדינות ינס כושי ונגל אקנה הגופות הכיף מהמקום לריב תשים נקבה ההדק באשמתי והן תקשורת תודיע בתך תרצו האין שיקר התנועה קית הסתיים מייסון חצות תסתובב נותרו ימשיך העצים מתקדמים מייל שאמר הנסיעה אבק בונה משלוח שתראה פנו וורן מעניינת סבל צינור זרק מפתחות עמוקה לארוז הגיבור בצבא גיבוי קלטת תמיכה שכולכם ראייה אותכם בחרתי נסע אמרנו מחסה מהדברים מסתדרים השתמשו מתקרבים דיק מתנהגת פוחדת סבבה בקצה בעת לצוד משא חווה משפחתו נאלץ סוכנים הרשת היין נוציא מלכת החרב במזומן שומרת נגמרו ביקור חזה עצר ניכנס העיירה יחשבו נתפס סת מהמכונית כושר תתחילי מוצלח במגרש הבנה שרשרת נפלה הרגה ברכבת הצעירה תעבור בצ תשב דיאנה תחזרו ארגון כעס ואיפה הטעות סטפן מכוסה לשכור בעיתון להשגיח בקו העובדים לאחרים ניגש נשחק הכניס אלכסנדר קיימים להקיא פן חברתי שכך אמבולנס הנח המטבח האחת מרגרט המועדון להרחיק להישמע לטווח האהובה בארוחת המת דרכי שקית מכניס למטרה לסרט מדע שעת פקודות חדרים אמרי לבחורה בולשיט שק חליפה להתעורר אישיות מדויק לחצות נשמה קיין עשי הציור רובים אשמור טלפונים אנגליה הכללים אלים היטלר שתעשי בשלוש גבירותי וראיתי מועיל שכזה אורות לידה מתחנן להשתחרר מלכותך בפינה הולם אכין ביני דיברה קיץ הבדל שהולך לבני מרים פסק אפל עצרי כשהיינו דייל מו שלחת מרשל בסוד מחובר מעביר ולעולם מסתיר פירות סיוט במעבדה ששנינו מעורבת מרלין יציאה והלאה עמדת נפץ הבאות המשחקים בליל באהבה להיזהר פו יתחיל בטירוף ללילה הדעת רלס לפינה פופ עוגת לציין ספינות המפה ציפורים להתמקד הראשית מכבד לחברים צלצול שאחזור לפרוש ברק ייאמן יסתיים אשכח כישרון בתים הזרוע צפיתי קנט מעין הגעתם מיילס מצטערים הקשיבו חיבוק שינויים עוקבים לין בחצי במדרגות מוותר הרגשת הפסקתי צעדים עניינך חזרנו לאומי לאיפה נהרגו קשורה ותגיד נולדתי מודעת זמנך משותף למחרת לסכן הצהרה עשן לשלום הופכת בכדור להקים מקשיבה שתיתי הזכיר ביה מאמץ זירת בקבוצה שנתתי ויליאם העונה החודש שוכח ילדי בחג אחריהם במחיר דמי הקולות מערב מהווה הדו תביני החוזה קורט משלו דלתות הארווי לינקולן תורידי החלטת לצייר הכלים עשרות גג תינוקת הרעים תומס הרעש בזמנו מוסר קטלני בלוס ההצגה לתוכנית גלגלים בתו לאימא דעתו הופעה לבת למספר דב איננה התביעה תצטרכו יחסית צועק סיני קילומטר מסמכים שמעו קמרון סנדי להעליב בצבע הוציא ילדות וללכת רישיון סבלנות אתגעגע היזהר ממי להתחבר ההם נטפל אהרון נתפוס זמנית בעצמה הופכים חשוך עיניי קדוש שאחרי ווילי בגובה ביילי לשולחן שיום אודות האנושות קריין פצוע בלעדיי במשקל אזרחים עצבנית להשפיע ותיק הבסיס תור יתן תעביר תחילה מבוסס הרולד ארצ בול שבהם לרפא בצהריים קומה השמן קליי המדרגות זהה הביאה אחיות הכוס חטף שדים לתחנה הכלבים מכינה מל ניסע הקצב משרת לדייט דיוק מנוחה ינסה מתאר שאיני מעתה במי עלו אחשוב המדע כריסטין מכוון מדמם עף חפים במטוס לאלוהים מופתעת שהגעתי לאזור הבעל סימפסון דלקת כח גונב דיאן בכביש זכוכית שתמצא מחלת להריח מצלצל הרסת הכנסת לחסוך בחוף לאי נמלט התקשרו השכנים ציבורי ידו מסודר חשיבות אפריל כריסטופר האוס טייס זוזי ולקחת במילה בתמונה מכונה הפכת מביאה פועלים גשר בקיץ האפשרי רזי החבילה שגרם כלים שנתחיל לשעה השתמשת מביאים החולה הסכים לנתק ניקול להביס בקי רבע זכה כראוי כשלא בבטן ההופעה ואחר האריס נשכח בדרכים לשלב ענייני תעבוד שריפה המסע עורכת תקנה לפספס נפטרה בשתי מסרב מיטה בנט הערכה השקט מבזבז השד להתייחס מאת בעסק אצלו המציאות מורכב מטופל הפרק מסוכנת נושם פרץ תוציאו שלפני האמיתיים תרגישי ישב למחוק שהדבר המאה כוונה הידוע הרפואי אחרייך גמרתי אופניים לשדה היל אשת שקיבלתי אתפוס המרכזי דיימון מכסה חתך העוגה מחוז האפשר להורים נתונים מיליוני סמי עותק נסיך דחף הת נמצאה התנצלות סוכנות נהיגה ציור חמוש נראות הלשון החסינות מיידי וכאן שבאתם באי תשוקה להעיר מכובד במחשב חמצן מתמודד ישיר היכנסי סיגריה בעינייך ואבוי המסעדה תישארו הלוח ייקוב שילמתי כספי סקרן גובה גלוריה רוזי ביניכם שעומד למכירה אישתו מגרש תורידו הקונגרס הצליחה חופשיים מקרוב באור נעלי לטובה מעשן הרדיו לבחון למרכז מרפי הרוסים עזרת שביקשת תקבלי שיעזור לשפוט חבורת זכיתי עסוקים נהניתי מגדל ההודיה סופרמן קאסל רחובות במעלה לחוצה לערב האמבטיה לגדול משתנים כאבים מסכימים מתייחס טקסס התעורר החשבונות שלאחר מרשה תרגיל הגדולות וגאס לורי מכר תלמד הגנרל משפחתך גלן תרשה תשאר כתוצאה תשחרר תזיז שעוד לחג קרייג פרקר ואנשים מיה מפעיל פעיל רומא קת שואלים ברכות מחייך ארבעים שובר גודל חוששני לתלות נישאר מפחדים היחידות התור גידול לעצמה שקשה בראבו בהתאם החלטנו החיפוש המפלצת מפקח מקובל הודות תיקים בגב שתחזור פרויקט קונג בצוות מעיל ובין נמות מרושע שמדובר אפשרית שיכורה עבירה ההזמנה האומץ שפה הארורה נסעתי נואש איטי ובלי חוקית נמוכה ללב שכאן לספור ויקטוריה במקומות שאראה חכמים לואי הוצאתי חובה נועד ורוניקה מתכננים שלישית פוגש שנאה פאם אגלה לד אופס סיד חתיכות הצפוני מרגל פרנסיסקו קניות נכנסו סטנלי שהכול מאיה ריקה רוטב במסדרון בנקודה בימי במשפט הקטנות אוהבות סטייסי צייד משמעותי משפחות מאיים אימון לשיחה תהפוך בעמדה פלין להשיב טהור חול הנער מאחרת מרתק בבנק שיחקתי לקבוצה ולייט להתלבש ממ מעורבים באיזור יחדיו אדונים תשלם שיקגו בשולחן נגלה תיזהרי שיא הסוכנות הצי הסוג העד קונים תשעה להסתלק השיחות תעזבו הסדר אלפא מאחוריך סטיוארט סיגריות ויסקי חתולים בפגישה מתקדמת בשבת עדות בשבילם הקרובים העוזרת הזמנת לסרב מות מבוגרת מגניבה התוכניות חמורה רפואית תביט שנגיע המשיכו שמצאת ראלף עת השלום הישארו דייזי ויק רוסי קרי בעבור דיבורים ערוץ נכשל שעליי להסתכן תזוזי לרשום מסעדה רגעים מאליו האופניים הפלאפון דומים להגיב להתאים איזבל ופתאום הירגע המפקדת רעל גדלתי סובלת מתעורר פתק שגורם אויב ונסה מצבו נעל תעצרו השומר טרור התוצאה המטופל בחלל יידע האפשרויות סוטה גנבתי ניצחת ויין הסיפורים תוספת הבריאות שוכבת כוונתי התעוררתי המקורי במכנסיים האוטו הבטיח העיתון ציון האחריות המנהיג לעומת בתוכו אזרח קלפים נרגש וצ השכונה מתאימים עוסק סופיה סומכת השתנו גבוהים כריך רקע ותמיד תעזרו פירס הנשימה העונג שהופך הדייט מוכרת הפיצוץ בדוק תלונה הגשם באנגלית לדחות הבלגן הצעתי נהנים הכחול בכנסייה מתנת הישנים שחשבת להעניק שהאנשים אנושית סלט הליכה אפריקה מאמא כדורסל קרל הקשיבי מאבדים פורד שיחק אומנות ולקבל בתחנה וונדי הסימן עמוס קורבנות לפצות אנתוני הדוקטור בלייר האבן מתכת צפונה וכמובן נהר נע מצליחים הנאום תבחר פריצה ומעולם פרידה שייכים בתוכי פיבי תקועה נאלצתי פייפר הצעירים שזהו רמה שהכרתי כוונתך קיר לתכנן נורמן ארי מדעתך בחקירה תומך תוודא להימלט עבורם לשוטרים נסיים לנעול מיליארד השדרה האינטרנט נגדו ברשימת תלמיד תכף במאה תשכחו בכבוד לשמש העליונה הבחורות תבטיח להבהיר מאבק בארה קשורים שהבאת אמריקאים שירותים ערפדים המעבר השמועה ראויה בקר למדינה נטלמן השותפה יספיק ולדבר בעיית חסינות גזר אגדה תקופת המקומות אדומה ללוות שתייה בטיפול המסכנה הצדדים מנהלים לארוחה גבולות לעכשיו מוריד תשלח שו בעין תפנה אנוכי גורל מביט המסר תעני הקבלה יני לשניכם גילו שעובד ירייה מארג פגעתי בלעדיו מאחורה מתחתן הנוכחי לאונרד משבר מסוכנים אישתך כותבת תיכנסו פרנקלין שנצטרך מהמר לעסקים שאיש למעבדה בזירת ויל אוציא תחכה לחוש יקבלו ההר סין ישמע ברכה מקווים יצטרכו סוכנת בלייק הכלה הומואים דוני וכמו התקדמות פרטית לגן הספורט רשע חולם הכרטיסים הקרבן מדהימים למסע בטווח עלתה שיודע ברידג במסלול הצורך נקיים המונית תבקש הלידה שירותי הצדק סקוטי מזרח לומדת וברגע הצלתי מעגל הסוסים השאירה אחותו יגלו במשימה ברנדון בתקופה מייצג באפי הפסק ממתקים הרגיל שתגידי מעמיד באוטובוס הבטחה תתנו ורבותי נגן מדליק להעריך ולהגיד מתרגש שלט מספק סגנון המתן בסיפור ערפד ואוו בחייו וזף כספים קם מתמודדים מהרגע המוזר אימה שיתוף גרייסון שסיפרתי אנחות גס לקרוע במחוז חבריי מחלות איבדה לשפר לבדו מפלצות בצרה במשותף לגביך החודשים הרב רזה גל יחיד לביה הנזק יעצור מוזמן טרוי פרטיות הפכתי הירי נלסון מדיי לשנינו מנתח חבילה הרביעי לכנסייה אסביר המבצע הפסיקו לקבור הירוק שמועות שחקנית לאביך הסרטים צפה תעצרי פספסתי המשקה ממישהו שמרתי בלעדייך כיסא שהחיים נעצור מחזיר סן מבחוץ מקדימה התקווה למסיבת לוהט המהלך ביקורת סנטור השומרים הכיר נעמי לטייל אמבר בצורת לניתוח פיקוד קורע ההתנהגות מסור צרפתית גייל יורים מטפלים שתינו חוף סקאלי לכאורה מנגן תתקרב להבחין זריקה פצע שלדון החורף מתכננת מצאתם העובדות אהבו ותודה דובר מהחלון לחלץ בפרצוף למשקה כריסטינה מחליף העצבים שנותר להלחם מוחלטת הקיסר לעצמם מליון הדבש מיידית שומן הבולשת עסקי משפיע ישבתי נוטה לילדה שארצה ברחה קומי החופש בחתונה לחקירה דרו פריס הגז מתיו לוגן בחזה ניצח מתרחש הנשיאה החופשי משיג הדגים שקיבלת התחתונה המכוניות אתגר לשטוף נד רוצו הישארי לתבוע תכננתי ולפעמים שאצטרך היכנסו השלט טבע מכור שהכי שקשור אמבטיה הענק באחת מבצעים שקוראים מקבוצת מעשי סטפני מציג תשתה קופץ ללדת במובן ירצו חיבור באולם השכן ביצע תום פתוחים תנשום מרחב לתחנת מיי להתחבא האמונה שהעולם מפגש שתיקח בודקים להטריד ניצחתי עבדו האמין היצור מצביע בחיפוש מהחדר פושעים אס תמהר לבניין ביצה מליסה אהוב תאי הזהות בארני יצורים קארה ברצוני הכיסא שאגיד עוצמה מיק מרוויח לגביו אנדרסון לכוון בפרק לתינוק לסבית וויסקי תקועים מטבע מונה נאמנות לידיה בהכרח ברדיו יגידו אובדן היורה מלמד מצחיקה המשיך מסיים לצורך לסייע בעיקרון למעני להגדיר ירית ברך ביתו הראשונות שבורה אמין איים להריון הכללי גרמתי פרה הנחה והדבר להיזכר מהמשרד התלמידים רך השפה הוביל ליתר מחליט מטומטמת רוצי מבנה אויבים לרוע לטפס לכת החור האשה רציניים אריקה הקטור מקסיקו ישנת לבעוט בודדה למשימה נתון הוריי דף הילדות הולמס מאסר מבקר קריירה הכח מכתבים תעוף מקסימה עט לפנינו והאם לקשור לדין התה תתחילו צרפתי שתיכן נקייה מנה יחשוב התחושה עוזרים שהדברים כוסות החלקים ידבר ומתי להמר אוף רשאי הסימנים אסירים הגן נשתמש שתלכי המחשבות אכנס באדי רורי נתקלתי המזרחי ספרדית אדריאן המידה תניחי מאפשר שעושים יעזוב קרוז בעיירה מהדלת קולינס דרומה משוחרר כפולה המשמר בהלם ווטסון שבאתי מפחידה בפועל מאין האלוהים משך בשווי חוקרים לפניך להנות קלאסי סוזי זוגות החלה לקולג שידעתי הכפתור הגבוה זיין תשאירו קראה לטעון תעז התהליך הממזר סינדי המושלמת במספר להסיע אהובתי למעט התשובות החלו תמסור לשדוד תיקון לומדים מוכיח האחיות והיו תשחק נצח רובוט וה לביקור מפסיד מצחקק בחירות בחילה מכלל הביקור לאנה הקהילה לדוג שוטרת טריק חברך היופי להרגיע העתק בריאה לינה מונרו שאדם בחברת שוקל לגברים מחזור וויליאמס מרחוק שכב שעדיף לורנס נשרף שהילד בשעת מסתדרת שידוע הריקוד הקירות דעתכם בבת ברנדה הסביבה הקודש מתחתנת מחשבים בתנועה נמצאו אלק מכפי שולחת ענקי מאנשים ניקולס קבלה לקצת במחסן במכללה מאוכזב שתקבל להתחרות התקפה נדיב שתוכלו להתפוצץ המערבי מהמשפחה מלפני יחזיק טון ניסוי לשנוא יזיק ול מקלט עבודתו פיין מצפון משוכנע נערת כמוה הטיול בכפר'.split(' '), DICTSET=new Set(DICT);
+const ADJ={size:['גדול קטן','גדולה קטנה','גדולים קטנים'],look:['יפה חדש ישן שבור','יפה חדשה ישנה שבורה','יפים חדשים ישנים שבורים'],
+taste:['טעים מתוק חם קר','טעימה מתוקה חמה קרה','טעימים מתוקים חמים קרים'],who:['חמוד נחמד גדול קטן','חמודה נחמדה גדולה קטנה','חמודים נחמדים גדולים קטנים']};
+[['כלב חתול ילד חבר אח ארנב תינוק',0,'who'],['ילדה חברה אחות מורה',1,'who'],['ילדים חברים',2,'who'],
+['כדור משחק ספר בית מחשב טלפון תיק כובע מעיל',0,'look size'],['בובה חולצה שמלה תמונה מכונית',1,'look size'],['נעליים צעצועים צבעים',2,'look size'],
+['לחם אוכל מרק תפוח שוקולד כריך',0,'taste'],['עוגה פיצה עוגייה גלידה פסטה בננה',1,'taste']].forEach(([ns,g,a])=>ns.split(' ').forEach(n=>{NEXT[n]??=a.split(' ').map(k=>ADJ[k][g]).join(' ');}));
+Object.assign(NEXT,{'יש לי בעיה':'כואב עם אני לא מישהו נשבר אבד נשפך נתקע הרביץ צעק לקח מפריע רעש חם קר','יש לי שאלה':'מה מתי איפה אפשר למה מי איך כמה האם','אפשר':'לצאת ללכת לשתות לאכול לשחק לקבל עוד הפסקה','לא':'מצליח מבין מוצא יכול רוצה'});
+const show=t=>getGender()==='f'?t.split(' ').map(w=>FIRST_PERSON_F[w]||w).join(' '):t;
+const say=t=>speak(vocalize(show(t)));
+const isBlocked=w=>blocked.some(b=>[b,'ה'+b,'ו'+b,'ל'+b].map(normFinal).includes(normFinal(w)));
+const vocabOf=t=>vocab.find(v=>v.text===t)||vocab.find(v=>v.forms?.includes(t));
+function pool(){
+ const m=new Map();
+ const add=(t,g,saved)=>{if(isBlocked(t)||OPENERS.includes(t)&&t!=='אפשר')return;const o=m.get(t)||{t,g:[],saved:false};if(g)o.g.push(g);o.saved=o.saved||saved;m.set(t,o);};
+ for(const k in G)G[k].forEach(t=>add(t,k,false));
+ Object.values(NEXT).join(' ').split(' ').forEach(t=>add(t,null,false));
+ vocab.forEach(v=>{if(v.text.startsWith('אני ')||v.pending)return;add(v.text,CAT[v.category],true);const o=m.get(v.text);if(o)o.cat=v.category;(v.forms||[]).forEach(x=>add(x,CAT[v.category],true));});
+ Object.keys(use.uni).forEach(t=>add(t,null,true));
+ return [...m.values()];
+}
+function rank(input){
+ const prev=words.slice(0,at??words.length), last=[...prev].reverse().find(w=>!['את','גם','קצת','הרבה'].includes(w.t))?.t, op=[...prev].reverse().find(w=>w.opener)?.t;
+ const ctx=last&&NEXT[last]?null:CTX[op], next=(NEXT[last]||'').split(' ');
+ const list=[];
+ for(const o of pool()){
+  let tier=0;
+  if(input){const d=matchDetail(input,o.t);if(!d||(d.tier===3&&input.length<2))continue;tier=d.tier;}
+  const fits=next.includes(o.t)||(AFTER[last]||[]).includes(o.cat)||(ctx&&o.g.some(g=>ctx.includes(g)));
+  o.miss=!!(ctx&&o.g.length&&!fits);
+  if(!input&&!fits&&!use.bi[last||'^']?.[o.t])continue;
+  o.fix=use.fix[input]===o.t;
+  o.score=(fits?1000:0)+(next.includes(o.t)?(60-next.indexOf(o.t))/100:0)+(use.bi[last||'^']?.[o.t]||0)*100+(use.uni[o.t]||0)*5;
+  o.group=fits?0:o.miss?2:1;
+  o.tier=tier;list.push(o);
+ }
+ if(input.length>=2){const have=new Set(pool().map(o=>o.t));DICT.forEach((t,i)=>{if(have.has(t)||isBlocked(t))return;const d=matchDetail(input,t);if(!d||d.tier>2)return;const fits=next.includes(t);list.push({t,g:[],saved:false,miss:false,fix:use.fix[input]===t,group:fits?0:1,tier:d.tier,score:(fits?1000:0)-i/10000});});}
+ list.sort((a,b)=>b.fix-a.fix||a.group-b.group||a.tier-b.tier||b.saved-a.saved||b.score-a.score||a.t.length-b.t.length);
+ if(list.some(o=>o.group===0))return list.slice(0,40);
+ const top=list.filter(o=>o.saved&&!o.miss).slice(0,4), fresh=list.filter(o=>!o.saved&&!o.miss).slice(0,2);
+ const head=[...new Set([...list.filter(o=>o.fix),...top,...fresh])];
+ return [...head,...list.filter(o=>!head.includes(o))].slice(0,40);
+}
+function picture(t,box){
+ const v=vocabOf(t)||{}, icon=v.icon||guessIcon(t), own=itemImageSrc(v);
+ const img=src=>{const i=el('img');i.src=src;i.alt='';box.firstChild.replaceWith(i);};
+ box.prepend(el('i','',icon));
+ if(own)img(own);
+ else if(autoSymbolsOn()&&!v.noSymbol&&!['את','של','ש','לי'].includes(t))lookupSymbol(t).then(u=>{if(u&&box.firstChild)img(u)});
+}
+const card=(t,cls,label,fn)=>{const b=el('button',cls);b.type='button';b.append(el('span','',label));picture(t,b);b.onclick=fn;return b;};
+const main=$('mainView'), wrap=typeInput.parentElement;
+const bar=el('div','chips'), tools=el('div','chips'), ops=el('div','chips'), list=el('div');
+const box=el('div');box.id='composer';main.insertBefore(ops,wrap);main.insertBefore(box,wrap);list.id='sugList';box.append(tools,wrap);const stage=el('div');stage.id='stage';box.before(stage);stage.append(box,list);
+let open=false;
+typeInput.placeholder='כותבים כאן...';
+const tool=(label,fn)=>{const b=el('button','op',label);b.type='button';b.onclick=fn;tools.append(b);return b;};
+const del=tool('⌫ מחק מילה',()=>{const i=(at??words.length)-1;if(i<0)return;words.splice(i,1);at=at===null||i>=words.length?null:i;draw();});
+const all=tool('🔊 להגיד הכל',sayAll);
+const line=el('div');line.id='line';line.append(bar,del);box.prepend(line);del.textContent='⌫';del.title='מחק מילה';del.setAttribute('aria-label','מחק מילה');all.id='sayAll';
+function drawBar(){
+ bar.innerHTML='';
+ words.forEach((w,i)=>{const sel=at===i+1;bar.append(card(w.t,'chip'+(sel?' sel':''),show(w.t),()=>{at=sel||i===words.length-1?null:i+1;draw();typeInput.focus();}));if(sel)bar.append(el('span','caret'));});
+ del.hidden=all.hidden=!words.length;
+}
+function addWord(t,typed,learn=true){
+ const i=at??words.length, prev=words[i-1]?.t||'^';
+ words.splice(i,0,{t});if(at!==null)at++;
+ if(learn){
+  use.uni[t]=(use.uni[t]||0)+1;(use.bi[prev]??={})[t]=(use.bi[prev][t]||0)+1;
+  if(typed&&!t.startsWith(typed))use.fix[typed]=t;
+  keep('heAacUse_v2',use);
+ }
+ if(learn){let v=vocabOf(t);if(!v){v={id:'a'+Date.now(),text:t,category:'other',icon:guessIcon(t),keywords:[],priority:4,auto:true};vocab.push(v);}v.lastUsed=Date.now();saveVocab(vocab);}
+ say(t);typeInput.value='';draw();
+}
+const loadOpeners=()=>load('heAacOpeners_v1',OPENERS.map(t=>({t})));
+let openers=loadOpeners();
+function gridCfg(){return load('heAacGrid',{cols:3,rows:3});}
+function place(){const {cols,rows}=gridCfg(), used=new Set();openers.forEach(o=>{if(o.pos===undefined||used.has(o.pos)){let k=0;while(used.has(k)||openers.some(x=>x.pos===k))k++;o.pos=k;}used.add(o.pos);});return {cols,n:Math.max(rows,Math.ceil((Math.max(-1,...used)+1)/cols))*cols};}
+function renderOps(){openers.forEach(o=>{if(o.next)NEXT[o.t]=o.next;});ops.innerHTML='';const {cols,n}=place();ops.style.cssText='display:grid;gap:8px;grid-template-columns:repeat('+cols+',1fr)';for(let k=0;k<n;k++){const o=openers.find(x=>x.pos===k);if(!o||o.hidden){ops.append(el('div'));continue;}const {t,icon}=o;const b=el('button','op',show(t));b.type='button';const src=o.image||o.symbolUrl;if(src){const im=el('img');im.src=src;im.alt='';b.prepend(im);}else if(icon)b.prepend(el('i','',icon));b.style.fontSize=localStorage.getItem('heAacOpSize')||'1.2rem';b.onclick=()=>{words.splice(at??words.length,0,{t,opener:true});if(at!==null)at++;say(t);typeInput.value='';open=true;draw();typeInput.focus({preventScroll:true});requestAnimationFrame(fit);};ops.append(b);}}
+renderOps();
+function drawList(){
+ const q=typeInput.value.trim();list.innerHTML='';list.scrollTop=0;
+ document.body.classList.toggle('typing',!!q);requestAnimationFrame(fit);
+ 
+ if(q&&q.split(' ').some(isBlocked)){list.append(el('div','empty-hint','זו מילה שאי אפשר להגיד פה'));return;}
+ const res=q||words.length?rank(q):[];
+ res.forEach(o=>list.append(card(o.t,'row',show(o.t),()=>addWord(o.t,q))));
+ if(q&&!res.some(o=>o.t===q))list.append(card(q,'row','כמו שכתבתי: '+q,()=>addWord(q)));
+}
+function fit(){
+ if(!typeInput.value.trim()&&!words.length)open=false;
+ list.hidden=!list.childElementCount;
+ stage.classList.toggle('kb',open);
+ const v=window.visualViewport;
+ stage.style.top=open?(v?.offsetTop||0)+'px':'';
+ stage.style.height=open?(v?.height||innerHeight)+'px':'';
+ bar.querySelector(words.length&&at!==null?'.sel':'.chip:last-of-type')?.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+window.visualViewport?.addEventListener('resize',fit);
+window.visualViewport?.addEventListener('scroll',fit);
+const openUp=()=>{if(typeInput.value.trim()||words.length){open=true;requestAnimationFrame(fit);}};
+typeInput.addEventListener('focus',openUp);
+typeInput.addEventListener('input',openUp);
+tool('▼ סגירה',()=>{open=false;typeInput.blur();fit();}).id='closeKb';
+function draw(){drawBar();drawList();}
+updateTypingView=()=>{
+ const v=typeInput.value;lastRenderedVal=v.trim();
+ if(/\s$/.test(v)&&v.trim()){
+  const t=v.trim();
+  if(!isBlocked(t)){const known=DICTSET.has(t)||pool().some(o=>o.t===t);
+   if(!known&&!vocabOf(t)){vocab.push({id:'a'+Date.now(),text:t,category:'other',icon:'',keywords:[],priority:4,pending:true});saveVocab(vocab);}
+   addWord(t,null,known);return;}
+ }
+ drawList();
+};
+typeInput.addEventListener('input',()=>{if(/\s$/.test(typeInput.value))updateTypingView();});
+typeInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&typeInput.value.trim()){typeInput.value+=' ';updateTypingView();}});
+list.addEventListener('touchmove',()=>typeInput.blur(),{passive:true});
+const full=()=>words.map(w=>w.t).join(' ');
+function sayAll(){
+ commIcon.style.display='none';commText.innerHTML='';
+ const c=el('div','chips');words.forEach(w=>c.append(card(w.t,'chip',show(w.t),()=>say(w.t))));commText.append(c);
+ keep('heAacHist_v1',[{s:full(),d:Date.now()},...load('heAacHist_v1',[])].slice(0,200));keepB.textContent='⭐ שמור משפט';
+ currentSpeech=vocalize(show(full()));showComm();speak(currentSpeech);
+}
+const rebind=(id,label,fn)=>{const o=$(id),n=o.cloneNode(true);n.textContent=label;o.replaceWith(n);n.onclick=fn;};
+rebind('newSentenceBtn','סיימתי',()=>{words=[];at=null;typeInput.value='';showMain();draw();});
+rebind('editBtn','להוסיף עוד',()=>{showMain();draw();typeInput.focus();});
+const fs=el('fieldset');fs.append(el('legend','','מילים חסומות'),el('div','small-note','מפרידים בפסיקים'));
+const ta=el('textarea');ta.style.cssText='width:100%;font:inherit';ta.value=blocked.join(', ');
+ta.oninput=()=>{blocked=ta.value.split(',').map(x=>x.trim()).filter(Boolean);keep('heAacBlocked_v1',blocked);};
+fs.append(ta,el('div','small-note','מילון ההצעות: FrequencyWords מאת hermitdave (מבוסס OpenSubtitles), ברישיון CC BY-SA 4.0, לאחר סינון.'));document.querySelector('#settingsOverlay .panel').insertBefore(fs,$('recentFieldset'));
+/* settings screen */
+const panel=document.querySelector('#settingsOverlay .panel'), ov=$('settingsOverlay');
+const keys=()=>Object.keys(localStorage).filter(k=>k.startsWith('heAac'));
+const snap=()=>JSON.stringify(keys().sort().map(k=>[k,localStorage.getItem(k)]));
+let base='', undo=null, sort='time', filter='all';
+function restore(x){keys().forEach(k=>localStorage.removeItem(k));JSON.parse(x).forEach(([k,v])=>localStorage.setItem(k,v));
+ vocab=loadVocab();Object.assign(use,{uni:{},bi:{},fix:{}},load('heAacUse_v2',{}));blocked=load('heAacBlocked_v1',[]);ta.value=blocked.join(', ');openers=loadOpeners();renderOps();renderVocabList();}
+const btn=(t,fn,cls='op')=>{const b=el('button',cls,t);b.type='button';b.onclick=fn;return b;};
+function win(title,nodes,onClose){
+ const back=el('div','win'), box=el('div','winbox'), head=el('div','winhead');
+ const homes=nodes.map(n=>[n,n.parentNode,n.nextSibling]);
+ const close=()=>{homes.reverse().forEach(([n,p,x])=>p?p.insertBefore(n,x):n.remove());back.remove();onClose?.();};
+ head.append(el('b','',title),btn('✕',close));box.append(head,...nodes);back.append(box);ov.append(back);return close;
+}
+/* words */
+const tools2=el('div','chips'), acts=el('div','chips'), isBase=v=>String(v.id).startsWith('d');
+let picking=false, shown=[];const chosen=new Set();
+const drop=(label,opts,set)=>{const l=el('label','',label+' '), d=el('select','op');opts.forEach(([v,t])=>d.append(new Option(t,v)));d.onchange=()=>{set(d.value);chosen.clear();renderVocabList();};l.append(d);tools2.append(l);};
+drop('מיון לפי',[['time','סדר ההוספה'],['abc','א״ב']],v=>sort=v);
+drop('אוצר מילים להצגה',[['all','הכל'],['base','אוצ"מ ראשוני, מוגדר אוטומטית'],['mine','מילים שנוספו על ידי המשתמש']],v=>filter=v);
+const pickB=btn('בחירת תאים',()=>{picking=!picking;chosen.clear();renderVocabList();});
+const allB=btn('',()=>{const every=shown.every(v=>chosen.has(v.id));shown.forEach(v=>every?chosen.delete(v.id):chosen.add(v.id));renderVocabList();});
+const delB=btn('',()=>{if(!chosen.size)return;const c=win('למחוק '+chosen.size+' מילים?',[btn('כן, למחוק',()=>{undo=snap();vocab.filter(v=>chosen.has(v.id)).forEach(v=>delete use.uni[v.text]);vocab=vocab.filter(v=>!chosen.has(v.id));saveVocab(vocab);keep('heAacUse_v2',use);chosen.clear();picking=false;c();renderVocabList();})]);});
+const undoB=btn('↶ ביטול',()=>{if(undo){restore(undo);undo=null;}});
+acts.append(pickB,allB,delB,undoB);
+renderVocabList=()=>{
+ const q=searchVocab.value.trim();
+ shown=vocab.filter(v=>v.text.includes(q)&&(filter==='all'||(filter==='base')===isBase(v)));
+ shown.sort((a,b)=>sort==='abc'?a.text.localeCompare(b.text,'he'):itemTime(b)-itemTime(a));
+ pickB.textContent=picking?'סיום בחירה':'בחירת תאים';allB.hidden=delB.hidden=!picking;undoB.hidden=!undo;
+ allB.textContent=shown.length&&shown.every(v=>chosen.has(v.id))?'בטל הכל':'בחר הכל';delB.textContent='🗑 מחק ('+chosen.size+')';
+ vocabListEl.innerHTML='';
+ shown.forEach(v=>{
+  if(!picking){vocabListEl.append(rowFor(v,'main'));if(v.pending)vocabListEl.append(btn('מילה לבדיקה: לאשר את ״'+v.text+'״',()=>{delete v.pending;saveVocab(vocab);renderVocabList();},'op'));return;}
+  const on=chosen.has(v.id), b=btn((on?'☑ ':'☐ ')+v.text,()=>{on?chosen.delete(v.id):chosen.add(v.id);renderVocabList();},'row');vocabListEl.append(b);});
+};
+vocabListEl.addEventListener('click',e=>{if(['שמור','מחק'].includes(e.target.textContent)){undo=snap();undoB.hidden=false;}},true);
+const size=()=>{const w=document.querySelector('.win.large');if(!w)return;const v=window.visualViewport;Object.assign(w.style,{bottom:'auto',top:(v?.offsetTop||0)+'px',height:(v?.height||innerHeight)+'px'});};
+window.visualViewport?.addEventListener('resize',size);window.visualViewport?.addEventListener('scroll',size);
+searchVocab.addEventListener('focus',()=>setTimeout(()=>{const box=searchVocab.closest('.winbox');if(!box)return;size();box.scrollTop+=searchVocab.getBoundingClientRect().top-box.querySelector('.winhead').getBoundingClientRect().bottom;},300));
+ov.addEventListener('touchmove',e=>{if(e.target!==searchVocab&&e.target.closest('.win.large'))searchVocab.blur();},{passive:true});
+/* openers */
+const seg=(opts,get,set)=>{const d=el('div','chips');const paint=()=>{d.innerHTML='';opts.forEach(([v,t])=>d.append(btn(t,()=>{set(v);paint();},'op'+(get()===v?' on':''))));};paint();return d;};
+const opBox=el('div');
+/* menu */
+const menu=el('div'), item=(t,fn)=>menu.append(btn(t+'  ‹',fn,'row'));
+const toggle=(t,box)=>{const l=el('label','row');l.append(el('span','',t),box);box.style.cssText='width:28px;height:28px;margin-inline-start:auto';menu.append(l);};
+const fsOf=id=>$(id).closest('fieldset');
+const words_=fsOf('vocabList'), add=$('addFieldset'), who=fsOf('genderM'), back_=fsOf('exportBtn');
+const autoBox=$('autoSymToggle'), hold=el('div');hold.hidden=true;hold.append(words_,add,who,back_,fs,searchVocab,fsOf('autoSymToggle'),$('toggleAddBtn'),$('recentFieldset'),$('usedFieldset'));
+item('עריכת המילים השמורות',()=>{renderVocabList();win('עריכת המילים השמורות',[tools2,acts,searchVocab,vocabListEl]);ov.lastChild.classList.add('large');size();});
+item('הוספת מילה',()=>openWord());
+item('ביטויים פותחים',editOpeners);
+item('מילים חסומות',()=>win('מילים חסומות',[fs]));
+item('היסטוריית משפטים',showHist);
+item('גיבוי והעברה',()=>win('גיבוי',[back_]));
+toggle('סמלים אוטומטיים',autoBox);
+const lock=el('input');lock.type='checkbox';lock.onchange=()=>keep('heAacLock_v1',lock.checked);
+toggle('נעל מצב עריכה',lock);
+const HOME='איך להוסיף את האפליקציה למסך הבית?';
+item(HOME,()=>{const d=el('div');[['אייפד ואייפון, ב-Safari','פותחים את האתר, לוחצים על כפתור השיתוף (ריבוע עם חץ למעלה) ובוחרים ״הוסף למסך הבית״.'],['אייפד ואייפון, ב-Google Chrome','פותחים את האתר, לוחצים על כפתור השיתוף שבצד שורת הכתובת, גוללים ובוחרים ״הוסף למסך הבית״. אם האפשרות לא מופיעה, מעדכנים את Chrome ואת המכשיר (נדרשת גרסה 16.4 ומעלה).'],['אנדרואיד, ב-Chrome','לוחצים על תפריט ⋮ ובוחרים ״הוספה למסך הבית״.'],['חשוב','באייפד ובאייפון, הקיצור במסך הבית עשוי לשמור זיכרון נפרד מהדפדפן. לפני שמוסיפים, שומרים ״גיבוי מלא״, ואם הנתונים חסרים משחזרים אותו מתוך הקיצור.']].forEach(([h,t])=>d.append(el('b','lbl',h),el('p','',t)));win(HOME,[d]);});
+panel.append(menu,hold);
+/* save / close */
+const finish=()=>{ov.hidden=true;lastRenderedVal=null;updateTypingView();};
+const doSave=()=>{base=snap();finish();};
+const tryClose=()=>{if(snap()===base)return finish();
+ const c=win('יש שינויים שלא נשמרו',[btn('שמור שינויים',()=>{c();doSave();},'save-btn'),btn('בטל שינויים',()=>{c();restore(base);finish();})]);};
+$('closeSettings').replaceWith(btn('✕',tryClose,'close-btn'));
+ov.addEventListener('click',e=>{if(e.target===ov){e.stopImmediatePropagation();tryClose();}},true);
+document.querySelector('.panel-sticky').append(btn('💾 שמור שינויים',doSave,'save-btn big'));
+/* open + lock */
+const orig=$('openSettings'), gear=orig.cloneNode(true);orig.replaceWith(gear);
+const open_=()=>{orig.click();lock.checked=load('heAacLock_v1',false);off.checked=load('heAacSentOff',false);base=snap();};
+function quiz(){
+ const n=m=>Math.floor(Math.random()*m), u=n(9), a=(1+n(9))*10+u, b=1+n(9-u), q=el('h2','',a+' + '+b+' = ?'), i=el('input');q.dir='ltr';i.inputMode='numeric';
+ const c=win('כניסה להגדרות',[q,i,btn('אישור',()=>{if(+i.value===a+b){c();panel.hidden=false;open_();}else i.value='';})],()=>{if(!base){ov.hidden=true;panel.hidden=false;}});
+}
+let timer;
+gear.onpointerdown=()=>{if(load('heAacLock_v1',false))timer=setTimeout(()=>{base='';ov.hidden=false;panel.hidden=true;quiz();},1200);};
+gear.onpointerup=gear.onpointerleave=()=>clearTimeout(timer);
+gear.oncontextmenu=e=>e.preventDefault();
+gear.onclick=()=>{if(!load('heAacLock_v1',false))open_();};
+/* save button only after a change */
+const saveB=document.querySelector('.panel-sticky .big');
+setInterval(()=>{if(!ov.hidden&&base)saveB.hidden=snap()===base;},300);
+/* users: the active user lives in the normal keys, the others are parked aside */
+const U=load('heUsers',{cur:'u1',list:[{id:'u1',name:'תלמיד 1'}]}), saveU=()=>keep('heUsers',U);saveU();
+const own=()=>keys().filter(k=>k!=='heAacLock_v1');
+function switchTo(id){
+ const mine=JSON.stringify(own().map(k=>[k,localStorage.getItem(k)])), theirs=localStorage.getItem('heProf_'+id)||'[]';
+ const put=a=>{own().forEach(k=>localStorage.removeItem(k));JSON.parse(a).forEach(([k,v])=>localStorage.setItem(k,v));};
+ try{localStorage.removeItem('heProf_'+id);localStorage.setItem('heProf_'+U.cur,mine);put(theirs);}
+ catch(e){localStorage.removeItem('heProf_'+U.cur);put(mine);localStorage.setItem('heProf_'+id,theirs);alert('אין מספיק מקום בדפדפן להחלפת משתמש');return;}
+ U.cur=id;saveU();try{sessionStorage.setItem('hePicked','1')}catch(e){}location.reload();
+}
+function gate(fn){
+ if(!load('heAacLock_v1',false))return fn();
+ const n=m=>Math.floor(Math.random()*m), u=n(9), a=(1+n(9))*10+u, b=1+n(9-u), q=el('h2','',a+' + '+b+' = ?'), i=el('input');q.dir='ltr';i.inputMode='numeric';
+ const c=pop('פתרו כדי להמשיך',[q,i,btn('אישור',()=>{if(+i.value===a+b){c();fn();}else i.value='';})]);
+}
+const sex=(val,fn)=>{const d=el('select','op');d.append(new Option('בן','m'),new Option('בת','f'));d.value=val;d.onchange=()=>fn(d.value);return d;};
+const parked=id=>new Map(load('heProf_'+id,[]));
+function userForm(u){
+ const mine=u?.id===U.cur, name=el('input'), copy=el('input');copy.type='checkbox';name.value=u?.name||'';
+ let g=!u?'m':mine?getGender():parked(u.id).get('heAacGender_v1')||'m';
+ const row=el('label','oprow','שם המשתמש');row.append(name,sex(g,v=>g=v));
+ const nodes=[row];if(!u){const l=el('label');l.append(copy,' להעתיק את המילים והסמלים של המשתמש הפעיל');nodes.push(l);}
+ const ok=btn(u?'שמור':'אשר הוספה',()=>{
+  if(u){u.name=name.value.trim();saveU();paintWho();if(mine){setGender(g);renderOps();draw();}else keep('heProf_'+u.id,[...parked(u.id).set('heAacGender_v1',g)]);c();return;}
+  const id='u'+Date.now(), data=[['heAacGender_v1',g]];
+  if(copy.checked)['heAacVocab_v1','heAacVocabVersion_v1'].forEach(k=>{const v=localStorage.getItem(k);if(v)data.push([k,v]);});
+  try{localStorage.setItem('heProf_'+id,JSON.stringify(data));}catch(e){alert('אין מספיק מקום להעתקת המילים');return;}
+  U.list.push({id,name:name.value.trim()});saveU();c();switchTo(id);},'op confirm');
+ ok.disabled=!name.value.trim();name.oninput=()=>ok.disabled=!name.value.trim();nodes.push(ok);
+ if(u&&!mine)nodes.push(btn('מחיקת המשתמש',()=>{const d=pop('למחוק את '+u.name+'?',[el('p','','כל המילים והזיכרון שלו יימחקו. אי אפשר לבטל.'),btn('כן, למחוק',()=>{U.list=U.list.filter(x=>x!==u);localStorage.removeItem('heProf_'+u.id);saveU();d();c();})]);}));
+ const c=pop(u?'עריכת משתמש':'משתמש חדש',nodes);
+}
+function picker(){
+ const rows=U.list.map(u=>{const r=el('div','oprow');r.append(btn((u.id===U.cur?'✓ ':'👤 ')+u.name,()=>{c();if(u.id!==U.cur)switchTo(u.id);},'row'),btn('✎',()=>{c();gate(()=>userForm(u));}));return r;});
+ const c=pop('מי כותב עכשיו?',[...rows,btn('＋ משתמש חדש',()=>{c();gate(()=>userForm());},'op')]);
+}
+const who_=btn('',picker);who_.id='userBtn';document.querySelector('.top-bar').prepend(who_);
+const paintWho=()=>who_.textContent='משתמש: '+U.list.find(u=>u.id===U.cur).name;paintWho();
+let picked;try{picked=sessionStorage.getItem('hePicked')}catch(e){}
+if(U.list.length>1&&!picked){picker();try{sessionStorage.setItem('hePicked','1')}catch(e){}}
+const pop=(t,n,f)=>{const c=win(t,n,f);document.body.append(ov.lastChild);return c;};
+const picIn=(o,box)=>{const src=o.image||o.symbolUrl;if(src){const i=el('img');i.src=src;i.alt='';box.prepend(i);}else if(o.icon)box.prepend(el('i','',o.icon));};
+/* symbol chooser */
+function sym(o,text){
+ const d=el('div'), pv=el('div','pv'), acts_=el('div','chips'), area=el('div','chips');
+ const paint=()=>{pv.innerHTML='';picIn(o,pv);};
+ const set=(k,v)=>{delete o.image;delete o.symbolUrl;o.icon='';o.symbolAuto=false;o.noSymbol=k==='icon'||!v;if(v)o[k]=v;paint();area.innerHTML='';};
+ const file=cap=>{const f=el('input');f.type='file';f.accept='image/*';if(cap)f.setAttribute('capture','environment');f.onchange=async()=>{const c=f.files[0]&&await openImageEditor(f.files[0]);if(c)set('image',canvasToDataUrl(c,getRemoveBg()));};f.click();};
+ acts_.append(btn('😀 אימוג׳י',()=>{area.innerHTML='';const i=el('input');i.placeholder='או הקלידו אימוג׳י';i.onchange=()=>set('icon',i.value.trim());
+   area.append(i,...'😀 😊 😢 😠 😨 😴 🤒 🤕 ❓ ❗ ✋ 👍 👎 🙏 🤝 💬 🆘 🍎 🍌 🍕 🍞 🍫 🍦 💧 🥤 🚽 🛌 🏠 🏫 🌳 ⚽ 🎨 🎵 📚 💻 📱 🐶 🐱 🚗 🚌 👩 👨 👧 👦 👵 👴 ❤️ ⭐ ☀️ 🌧️'.split(' ').map(e=>btn(e,()=>set('icon',e))));}),
+  btn('🖼️ מהגלריה',()=>file()),btn('📷 מצלמה',()=>file(1)),
+  btn('🔎 מאגר הסמלים ARASAAC',async()=>{area.textContent='מחפש...';const ids=await searchSymbolIds(text());area.textContent=ids?.length?'':'לא נמצאו סמלים, או שאין חיבור';(ids||[]).slice(0,24).forEach(id=>{const b=btn('',()=>set('symbolUrl',symbolUrlFor(id)));const i=el('img');i.src=symbolUrlFor(id);i.width=64;b.append(i);area.append(b);});}),
+  btn('🌐 חיפוש באינטרנט',()=>{window.open('https://www.google.com/search?tbm=isch&q='+encodeURIComponent(text()));area.textContent='שומרים את התמונה לגלריה, ואז בוחרים ״מהגלריה״.';}),
+  btn('הסרת סמל',()=>set('icon','')));
+ paint();d.append(pv,el('b','lbl','בחירת סמל'),acts_,area);return d;
+}
+function inflect(w){
+ const b=normFinal(w), st=[b], out=[];if(b.endsWith('ה'))st.push(b.slice(0,-1));
+ if(b[0]==='ל'&&b.length>3){const r=b.slice(1).replace('ו','');st.push(r,r[0]+'ו'+r.slice(1));}
+ st.forEach(s=>['','ה','ת','ים','ות','תי','נו','ו','י'].forEach(x=>out.push(s+x)));out.push('ה'+b);
+ return [...new Set(out.map(x=>x.replace(/[כמנפצ]$/,c=>({'כ':'ך','מ':'ם','נ':'ן','פ':'ף','צ':'ץ'})[c])))].filter(x=>x!==w&&DICTSET.has(x)&&!isBlocked(x)).slice(0,12);
+}
+function openWord(it){
+ const o={text:'',icon:'',...it,forms:[...(it?.forms||[])]};
+ const t=el('input');t.value=o.text;const fl=el('div','chips'), nf=el('input');
+ const paint=()=>{fl.innerHTML='';o.forms.forEach((f,i)=>fl.append(btn(f+' ✕',()=>{o.forms.splice(i,1);paint();})));};
+ const more=btn('הוספת הטיות נוספות של המילה',()=>{o.forms=[...new Set([...o.forms,...inflect(t.value.trim())])];paint();extra.hidden=false;});
+ const extra=el('div','chips');nf.placeholder='הטיה נוספת';extra.append(nf,btn('＋',()=>{if(nf.value.trim()){o.forms.push(nf.value.trim());nf.value='';paint();}}));extra.hidden=!o.forms.length;paint();
+ const c=win(it?'עריכת מילה':'הוספת מילה',[el('b','lbl','המילה'),t,sym(o,()=>t.value.trim()),more,fl,extra,btn('שמור',()=>{
+  if(!t.value.trim())return;undo=snap();o.text=t.value.trim();
+  delete o.pending;if(it){delete it.pending;delete it.image;delete it.symbolUrl;Object.assign(it,o);}else vocab.push({...o,id:'c'+Date.now(),added:Date.now(),category:'other',keywords:[],priority:3});
+  saveVocab(vocab);c();renderVocabList();},'save-btn big')]);
+}
+/* row edit opens the editor; long press on the bin starts multi-select */
+vocabListEl.addEventListener('click',e=>{if(e.target.title==='עריכה'){e.stopPropagation();openWord(vocab.find(v=>v.id===e.target.closest('[data-id]').dataset.id));}},true);
+let hold_;vocabListEl.addEventListener('pointerdown',e=>{if(e.target.title!=='מחיקה')return;const id=e.target.closest('[data-id]').dataset.id;hold_=setTimeout(()=>{picking=true;chosen.clear();chosen.add(id);renderVocabList();},600);});
+['pointerup','pointercancel','pointerleave','touchmove'].forEach(n=>vocabListEl.addEventListener(n,()=>clearTimeout(hold_)));
+vocabListEl.addEventListener('contextmenu',e=>e.preventDefault());
+/* openers: shown as in the app, drag to reorder */
+function editOpeners(){
+ const grid=el('div','chips'), save=()=>{keep('heAacOpeners_v1',openers);renderOps();paint();};let hiding=false;
+ function one(o){const c=win('עריכת ביטוי',(()=>{const x={...o},t=el('input');t.value=x.t;const more=el('textarea');more.style.width='100%';const def=NEXT[o.t]||'';more.value=def;return [t,sym(x,()=>t.value),el('b','lbl','מילים שיוצעו אחרי הביטוי'),more,btn('שמור',()=>{if(more.value!==def)x.next=more.value.replace(/,/g,' ').split(/\s+/).filter(Boolean).join(' ');x.t=t.value.trim()||o.t;delete o.image;delete o.symbolUrl;Object.assign(o,x);c();save();},'save-btn big')];})());}
+ function paint(){const {cols,n}=place();grid.innerHTML='';grid.style.cssText='display:grid;gap:6px;grid-template-columns:repeat('+cols+',1fr)';
+  for(let k=0;k<n;k++){const o=openers.find(x=>x.pos===k);const b=el('button','op drag'+(!o?' empty':o.hidden?' off':''),o?show(o.t):'');b.type='button';b.k=k;if(o){b.style.fontSize=localStorage.getItem('heAacOpSize')||'1.2rem';picIn(o,b);
+   b.onpointerdown=e=>{let moved=false,to=null;
+    const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<8)return;moved=true;b.classList.add('dragging');to?.classList.remove('target');to=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.drag');if(to===b)to=null;to?.classList.add('target');};
+    const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+     if(ev.type!=='pointerup'){paint();return;}
+     if(!moved){if(hiding){o.hidden=!o.hidden;save();}else one(o);return;}
+     if(to){const other=openers.find(x=>x.pos===to.k);if(other)other.pos=o.pos;o.pos=to.k;save();}else paint();};
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);};}
+   grid.append(b);}}
+ const setGrid=(cols,rows)=>{const old=gridCfg().cols;openers.forEach(o=>{const row=Math.floor(o.pos/old),c=o.pos%old;o.pos=c<cols?row*cols+c:undefined;});keep('heAacGrid',{cols,rows});place();save();};
+ const hb=btn('הסתרה',()=>{hiding=!hiding;hb.classList.toggle('on',hiding);});
+ const tools_=el('div','chips');tools_.append(hb,btn('＋ ביטוי חדש',()=>{const o={t:'ביטוי חדש'};openers.push(o);save();one(o);}));
+ tools_.append(btn('＋ שורה',()=>{const g=gridCfg();setGrid(g.cols,place().n/g.cols+1);}),btn('－ שורה ריקה',()=>{const g=gridCfg(),rows=place().n/g.cols;if(!openers.some(o=>o.pos>=(rows-1)*g.cols))setGrid(g.cols,rows-1);}));
+ const colSeg=el('div','chips');colSeg.append('עמודות:',seg([[1,'1'],[2,'2'],[3,'3']],()=>gridCfg().cols,v=>setGrid(v,gridCfg().rows)));
+ paint();win('ביטויים פותחים',[el('div','small-note','גוררים כדי לשנות מקום, לוחצים כדי לערוך.'),grid,tools_,colSeg,seg([['1rem','קטן'],['1.2rem','רגיל'],['1.5rem','גדול']],()=>localStorage.getItem('heAacOpSize')||'1.2rem',v=>{localStorage.setItem('heAacOpSize',v);renderOps();paint();})]);
+}
+/* my sentences + history */
+const sents=()=>load('heAacSent_v1',[]), hist=()=>load('heAacHist_v1',[]);
+const keepB=btn('⭐ שמור משפט',()=>{const t=full();if(t&&!sents().includes(t))keep('heAacSent_v1',[t,...sents()]);keepB.textContent='✓ נשמר';});commView.append(keepB);
+const mineB=btn('⭐ משפטים שלי',()=>{const s=sents();pop('משפטים שלי',s.length?s.map(t=>btn(show(t),()=>say(t),'row')):[el('p','','עדיין אין משפטים שמורים')]);});main.prepend(mineB);
+const paintMine=()=>{mineB.hidden=keepB.hidden=!!load('heAacSentOff',false);};paintMine();
+const off=el('input');off.type='checkbox';off.onchange=()=>{keep('heAacSentOff',off.checked);paintMine();};
+toggle('הסתרת ״משפטים שלי״',off);
+function showHist(){const box=el('div');const paint=()=>{box.innerHTML='';box.append(el('b','','משפטים שמורים'));sents().forEach((t,i)=>box.append(btn(t+'  🗑',()=>{const s=sents();s.splice(i,1);keep('heAacSent_v1',s);paint();},'row')));
+  box.append(el('b','','מה נאמר'));hist().forEach(h=>box.append(el('p','',new Date(h.d).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})+' · '+h.s)));
+  box.append(btn('מחיקת ההיסטוריה',()=>{const c=win('למחוק את ההיסטוריה?',[btn('כן, למחוק',()=>{keep('heAacHist_v1',[]);c();paint();})]);}));};paint();win('היסטוריית משפטים',[box]);}
+/* full backup: every user, setting and memory */
+const all_=()=>Object.keys(localStorage).filter(k=>/^he(Aac|Users|Prof_)/.test(k));
+const fullOut=btn('שמירת גיבוי מלא (כל המשתמשים)',()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'heAacFull',data:all_().map(k=>[k,localStorage.getItem(k)])})],{type:'application/json'}));a.download='aac-full-backup.json';a.click();});
+const fullIn=btn('שחזור מגיבוי מלא',()=>{const f=el('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{let d;try{d=JSON.parse(await f.files[0].text());}catch(e){}
+ if(d?.app!=='heAacFull')return alert('זה לא קובץ גיבוי מלא');
+ const c=win('לשחזר מהגיבוי?',[el('p','','כל מה ששמור במכשיר הזה יוחלף.'),btn('כן, לשחזר',()=>{const old=all_().map(k=>[k,localStorage.getItem(k)]);const put=a=>{all_().forEach(k=>localStorage.removeItem(k));a.forEach(([k,v])=>localStorage.setItem(k,v));};try{put(d.data);location.reload();}catch(e){put(old);alert('אין מספיק מקום בדפדפן');c();}})]);};f.click();});
+back_.append(el('hr'),fullOut,fullIn);
+/* grouped, coloured settings menu */
+[['מילים וביטויים','#1e6fd9',[['עריכת המילים','📚'],['הוספת מילה','➕'],['ביטויים פותחים','💬'],['מילים חסומות','🚫'],['סמלים אוטומטיים','🖼️']]],
+ ['המשפטים של התלמיד','#2e8b57',[['היסטוריית','🕘'],['הסתרת','⭐']]],
+ ['המכשיר ואבטחה','#d9730d',[['נעל','🔒'],['גיבוי','💾'],['איך להוסיף','📲']]]].forEach(([title,col,items])=>{
+ const g=el('div','group');g.style.borderColor=col;const h=el('h3','',title);h.style.background=col;g.append(h);
+ items.forEach(([start,icon])=>{const row=[...menu.querySelectorAll('.row')].find(r=>r.textContent.startsWith(start));if(!row)return;const t=row.querySelector('span')||row;t.textContent=icon+' '+t.textContent;g.append(row);});
+ menu.append(g);});
+draw();
+})();
+</script>
+</body>
+</html>
