@@ -490,14 +490,15 @@
 
     <fieldset>
       <legend>גיבוי והעברה בין מכשירים</legend>
-      <div class="small-note">"שמירת גיבוי" יוצרת קובץ אחד עם כל אוצר המילים והתמונות מהמכשיר הזה. אפשר לשלוח אותו (מייל, וואטסאפ, AirDrop) ולייבא אותו באייפד אחר, או לשמור אותו כגיבוי.</div>
+      <h4>רק מילים וסמלים, של המשתמש הפעיל</h4>
+      <div class="small-note">לשיתוף אוצר מילים עם מכשיר או תלמיד אחר. לא כולל ביטויים, הגדרות, משפטים וזיכרון.</div>
       <div class="img-tools">
-        <button type="button" class="backup-btn" id="exportBtn">שמירת גיבוי</button>
-        <button type="button" class="backup-btn" id="importMergeBtn">ייבוא ומיזוג</button>
-        <button type="button" class="backup-btn" id="importReplaceBtn">ייבוא והחלפת הכל</button>
+        <button type="button" class="backup-btn" id="exportBtn">שמירת המילים לקובץ</button>
+        <button type="button" class="backup-btn" id="importMergeBtn">הוספת מילים מקובץ</button>
+        <button type="button" class="backup-btn" id="importReplaceBtn">החלפת המילים מקובץ</button>
         <input type="file" id="importFile" accept=".json,application/json" style="display:none;">
       </div>
-      <div class="small-note">מיזוג: מילים עם אותו טקסט מתעדכנות לפי הקובץ, ומילים אחרות נשארות. החלפת הכל: אוצר המילים במכשיר הזה הופך זהה לקובץ.</div>
+      <div class="small-note">״הוספה״ משאירה את המילים הקיימות. ״החלפה״ מוחקת אותן ומשאירה רק את מה שבקובץ.</div>
     </fieldset>
 
     <fieldset>
@@ -1137,11 +1138,12 @@ async function lookupSymbol(word){
     const r = await fetch('https://api.arasaac.org/v1/pictograms/he/search/' + encodeURIComponent(word));
     if(r.status === 404){ symbolCache.set(word, null); return null; }
     if(!r.ok) throw new Error('http ' + r.status);
-    const id = pickSymbolId(await r.json(), word);
+    const found = await r.json();
+    const id = pickSymbolId(found, word) || (found[0] && found[0]._id);
     const url = id ? symbolUrlFor(id) : null;
     symbolCache.set(word, url);
     return url;
-  }catch(e){ symbolApiDown = true; return null; }
+  }catch(e){ return null; }
 }
 /* a word typed by the student that is not in the vocabulary: show its symbol on the "say it" cards */
 async function searchSymbolIds(term){
@@ -2057,6 +2059,10 @@ button.confirm{background:var(--accent-dark);color:#fff}button.confirm:disabled{
 .drag.dragging{background:#ffd54f;color:#000}.drag.target{background:#81d4fa;color:#000}
 .group{border:3px solid;border-radius:16px;margin:14px 0;padding:0 8px 4px;overflow:hidden}
 .group h3{margin:0 -8px 8px;padding:8px 12px;color:#fff;font-size:1.15rem}
+.pick{width:92px;height:92px;padding:6px;border:2px solid var(--border);border-radius:12px;background:#fff}.pick img{width:100%;height:100%;object-fit:contain;display:block}
+#stage.kb{bottom:0}#stage.kb #sugList{padding-bottom:50vh}
+.sw{display:flex;border:2px solid var(--accent-dark);border-radius:20px;overflow:hidden;flex:none}.sw button{font:inherit;border:0;background:#fff;color:var(--ink);padding:8px 14px}.sw button.on{background:var(--accent-dark);color:#fff}
+.oprow .row{flex:1;margin:0;width:auto}
 </style>
 <script>
 (()=>{
@@ -2097,6 +2103,9 @@ taste:['טעים מתוק חם קר','טעימה מתוקה חמה קרה','טע
 ['כדור משחק ספר בית מחשב טלפון תיק כובע מעיל',0,'look size'],['בובה חולצה שמלה תמונה מכונית',1,'look size'],['נעליים צעצועים צבעים',2,'look size'],
 ['לחם אוכל מרק תפוח שוקולד כריך',0,'taste'],['עוגה פיצה עוגייה גלידה פסטה בננה',1,'taste']].forEach(([ns,g,a])=>ns.split(' ').forEach(n=>{NEXT[n]??=a.split(' ').map(k=>ADJ[k][g]).join(' ');}));
 Object.assign(NEXT,{'יש לי בעיה':'כואב עם אני לא מישהו נשבר אבד נשפך נתקע הרביץ צעק לקח מפריע רעש חם קר','יש לי שאלה':'מה מתי איפה אפשר למה מי איך כמה האם','אפשר':'לצאת ללכת לשתות לאכול לשחק לקבל עוד הפסקה','לא':'מצליח מבין מוצא יכול רוצה'});
+const SUBJ={m:'אבא אח סבא חבר ילד נהג',f:'אמא אחות סבתא חברה ילדה גננת מטפלת',b:'מורה',em:'שיעור טיול אוטובוס משחק',ef:'הפסקה הסעה ארוחה מסיבה'};
+const VERBS={m:['יבוא יגיע ילך יחזור','בא הלך אמר עשה'],f:['תבוא תגיע תלך תחזור','באה הלכה אמרה עשתה'],b:['יבוא תבוא יגיע תגיע ילך תלך','בא באה אמר אמרה'],em:['מתחיל נגמר יגיע','התחיל נגמר בוטל'],ef:['מתחילה נגמרת תגיע','התחילה נגמרה בוטלה']};
+NEXT._v=Object.values(VERBS).flat().join(' ');
 const show=t=>getGender()==='f'?t.split(' ').map(w=>FIRST_PERSON_F[w]||w).join(' '):t;
 const say=t=>speak(vocalize(show(t)));
 const isBlocked=w=>blocked.some(b=>[b,'ה'+b,'ו'+b,'ל'+b].map(normFinal).includes(normFinal(w)));
@@ -2112,7 +2121,11 @@ function pool(){
 }
 function rank(input){
  const prev=words.slice(0,at??words.length), last=[...prev].reverse().find(w=>!['את','גם','קצת','הרבה'].includes(w.t))?.t, op=[...prev].reverse().find(w=>w.opener)?.t;
- const ctx=last&&NEXT[last]?null:CTX[op], next=(NEXT[last]||'').split(' ');
+ const key=last&&!NEXT[last]&&last[0]==='ה'?last.slice(1):last;
+ let ctx=key&&NEXT[key]?null:CTX[op], next=(NEXT[key]||'').split(' ');
+ const asks=prev.some(w=>/^(מתי|למה|איפה|איך|האם|מה)( |$)/.test(w.t))||op==='יש לי שאלה', past=prev.some(w=>w.t==='אתמול')||op==='אני רוצה לספר מה קרה';
+ const kind=Object.keys(SUBJ).find(k=>SUBJ[k].split(' ').includes(key)||SUBJ[k].split(' ').includes(last));
+ if(kind&&(asks||past)){next=VERBS[kind][past&&!asks?1:0].split(' ');ctx=null;}
  const list=[];
  for(const o of pool()){
   let tier=0;
@@ -2165,11 +2178,20 @@ function addWord(t,typed,learn=true){
  if(learn){let v=vocabOf(t);if(!v){v={id:'a'+Date.now(),text:t,category:'other',icon:guessIcon(t),keywords:[],priority:4,auto:true};vocab.push(v);}v.lastUsed=Date.now();saveVocab(vocab);}
  say(t);typeInput.value='';draw();
 }
+const clean=()=>{const ok=['ארוחת בוקר','ארוחת צהריים','תפוח אדמה'];const n=vocab.length;vocab=vocab.filter(v=>!(String(v.id).startsWith('d')&&v.text.includes(' ')&&!ok.includes(v.text)));if(vocab.length!==n)saveVocab(vocab);};clean();
 const loadOpeners=()=>load('heAacOpeners_v1',OPENERS.map(t=>({t})));
 let openers=loadOpeners();
+function opSym(b,o){
+ if(load('heAacOpNoSym',false))return;
+ const D={'אני רוצה':['🙋','רוצה'],'אני לא רוצה':['🙅','לא'],'יש לי בעיה':['⚠️','בעיה'],'אני מרגיש':['🙂','רגשות'],'יש לי שאלה':['❓','שאלה'],'אני רוצה לספר מה קרה':['🗣️','לספר'],'אפשר':['🙏','בבקשה'],'אני חושב ש':['🤔','לחשוב'],'לא הבנתי':['😕','לא מבין']}[o.t];
+ const img=src=>{const im=el('img');im.src=src;im.alt='';return im;};
+ const own=o.image||o.symbolUrl;if(own){b.prepend(img(own));return;}
+ const icon=o.icon||(!o.noSymbol&&D?.[0]);if(!icon)return;const i=el('i','',icon);b.prepend(i);
+ if(!o.icon&&D&&autoSymbolsOn())lookupSymbol(D[1]).then(u=>{if(u)i.replaceWith(img(u));});
+}
 function gridCfg(){return load('heAacGrid',{cols:3,rows:3});}
 function place(){const {cols,rows}=gridCfg(), used=new Set();openers.forEach(o=>{if(o.pos===undefined||used.has(o.pos)){let k=0;while(used.has(k)||openers.some(x=>x.pos===k))k++;o.pos=k;}used.add(o.pos);});return {cols,n:Math.max(rows,Math.ceil((Math.max(-1,...used)+1)/cols))*cols};}
-function renderOps(){openers.forEach(o=>{if(o.next)NEXT[o.t]=o.next;});ops.innerHTML='';const {cols,n}=place();ops.style.cssText='display:grid;gap:8px;grid-template-columns:repeat('+cols+',1fr)';for(let k=0;k<n;k++){const o=openers.find(x=>x.pos===k);if(!o||o.hidden){ops.append(el('div'));continue;}const {t,icon}=o;const b=el('button','op',show(t));b.type='button';const src=o.image||o.symbolUrl;if(src){const im=el('img');im.src=src;im.alt='';b.prepend(im);}else if(icon)b.prepend(el('i','',icon));b.style.fontSize=localStorage.getItem('heAacOpSize')||'1.2rem';b.onclick=()=>{words.splice(at??words.length,0,{t,opener:true});if(at!==null)at++;say(t);typeInput.value='';open=true;draw();typeInput.focus({preventScroll:true});requestAnimationFrame(fit);};ops.append(b);}}
+function renderOps(){openers.forEach(o=>{if(o.next)NEXT[o.t]=o.next;});ops.innerHTML='';const {cols,n}=place();ops.style.cssText='display:grid;gap:8px;grid-template-columns:repeat('+cols+',1fr)';for(let k=0;k<n;k++){const o=openers.find(x=>x.pos===k);if(!o||o.hidden){ops.append(el('div'));continue;}const {t,icon}=o;const b=el('button','op',show(t));b.type='button';opSym(b,o);b.style.fontSize=localStorage.getItem('heAacOpSize')||'1.2rem';b.onclick=()=>{words.splice(at??words.length,0,{t,opener:true});if(at!==null)at++;say(t);typeInput.value='';open=true;draw();typeInput.focus({preventScroll:true});requestAnimationFrame(fit);};ops.append(b);}}
 renderOps();
 function drawList(){
  const q=typeInput.value.trim();list.innerHTML='';list.scrollTop=0;
@@ -2186,7 +2208,7 @@ function fit(){
  stage.classList.toggle('kb',open);
  const v=window.visualViewport;
  stage.style.top=open?(v?.offsetTop||0)+'px':'';
- stage.style.height=open?(v?.height||innerHeight)+'px':'';
+ 
  bar.querySelector(words.length&&at!==null?'.sel':'.chip:last-of-type')?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 window.visualViewport?.addEventListener('resize',fit);
@@ -2229,7 +2251,7 @@ const keys=()=>Object.keys(localStorage).filter(k=>k.startsWith('heAac'));
 const snap=()=>JSON.stringify(keys().sort().map(k=>[k,localStorage.getItem(k)]));
 let base='', undo=null, sort='time', filter='all';
 function restore(x){keys().forEach(k=>localStorage.removeItem(k));JSON.parse(x).forEach(([k,v])=>localStorage.setItem(k,v));
- vocab=loadVocab();Object.assign(use,{uni:{},bi:{},fix:{}},load('heAacUse_v2',{}));blocked=load('heAacBlocked_v1',[]);ta.value=blocked.join(', ');openers=loadOpeners();renderOps();renderVocabList();}
+ vocab=loadVocab();clean();Object.assign(use,{uni:{},bi:{},fix:{}},load('heAacUse_v2',{}));blocked=load('heAacBlocked_v1',[]);ta.value=blocked.join(', ');openers=loadOpeners();renderOps();renderVocabList();}
 const btn=(t,fn,cls='op')=>{const b=el('button',cls,t);b.type='button';b.onclick=fn;return b;};
 function win(title,nodes,onClose){
  const back=el('div','win'), box=el('div','winbox'), head=el('div','winhead');
@@ -2283,7 +2305,7 @@ toggle('סמלים אוטומטיים',autoBox);
 const lock=el('input');lock.type='checkbox';lock.onchange=()=>keep('heAacLock_v1',lock.checked);
 toggle('נעל מצב עריכה',lock);
 const HOME='איך להוסיף את האפליקציה למסך הבית?';
-item(HOME,()=>{const d=el('div');[['אייפד ואייפון, ב-Safari','פותחים את האתר, לוחצים על כפתור השיתוף (ריבוע עם חץ למעלה) ובוחרים ״הוסף למסך הבית״.'],['אייפד ואייפון, ב-Google Chrome','פותחים את האתר, לוחצים על כפתור השיתוף שבצד שורת הכתובת, גוללים ובוחרים ״הוסף למסך הבית״. אם האפשרות לא מופיעה, מעדכנים את Chrome ואת המכשיר (נדרשת גרסה 16.4 ומעלה).'],['אנדרואיד, ב-Chrome','לוחצים על תפריט ⋮ ובוחרים ״הוספה למסך הבית״.'],['חשוב','באייפד ובאייפון, הקיצור במסך הבית עשוי לשמור זיכרון נפרד מהדפדפן. לפני שמוסיפים, שומרים ״גיבוי מלא״, ואם הנתונים חסרים משחזרים אותו מתוך הקיצור.']].forEach(([h,t])=>d.append(el('b','lbl',h),el('p','',t)));win(HOME,[d]);});
+item(HOME,()=>{const d=el('div');[['אייפד ואייפון, ב-Safari','פותחים את האתר, לוחצים על כפתור השיתוף (ריבוע עם חץ למעלה) ובוחרים ״הוסף למסך הבית״.'],['אייפד ואייפון, ב-Google Chrome','פותחים את האתר, לוחצים על כפתור השיתוף שבצד שורת הכתובת, גוללים ובוחרים ״הוסף למסך הבית״. אם האפשרות לא מופיעה, מעדכנים את Chrome ואת המכשיר (נדרשת גרסה 16.4 ומעלה).'],['אנדרואיד, ב-Chrome','לוחצים על תפריט ⋮ ובוחרים ״התקנה ויצירה קיצור דרך״ > ״יצירת קיצור דרך״ > ״הוספה״.'],['חשוב','באייפד ובאייפון, הקיצור במסך הבית עשוי לשמור זיכרון נפרד מהדפדפן. לפני שמוסיפים, לוחצים ״שמירת הכל לקובץ״, ואם הנתונים חסרים משחזרים אותו מתוך הקיצור.']].forEach(([h,t])=>d.append(el('b','lbl',h),el('p','',t)));win(HOME,[d]);});
 panel.append(menu,hold);
 /* save / close */
 const finish=()=>{ov.hidden=true;lastRenderedVal=null;updateTypingView();};
@@ -2341,7 +2363,9 @@ function userForm(u){
  const c=pop(u?'עריכת משתמש':'משתמש חדש',nodes);
 }
 function picker(){
- const rows=U.list.map(u=>{const r=el('div','oprow');r.append(btn((u.id===U.cur?'✓ ':'👤 ')+u.name,()=>{c();if(u.id!==U.cur)switchTo(u.id);},'row'),btn('✎',()=>{c();gate(()=>userForm(u));}));return r;});
+ const rows=U.list.map(u=>{const r=el('div','oprow'),sw=el('div','sw');
+  const paintSw=()=>{const g=u.id===U.cur?getGender():parked(u.id).get('heAacGender_v1')||'m';sw.innerHTML='';[['m','בן'],['f','בת']].forEach(([v,t])=>sw.append(btn(t,()=>{if(u.id===U.cur){setGender(v);renderOps();draw();}else keep('heProf_'+u.id,[...parked(u.id).set('heAacGender_v1',v)]);paintSw();},g===v?'on':'')));};paintSw();
+  r.append(btn((u.id===U.cur?'✓ ':'👤 ')+u.name,()=>{c();if(u.id!==U.cur)switchTo(u.id);},'row'),sw,btn('✎',()=>{c();gate(()=>userForm(u));}));return r;});
  const c=pop('מי כותב עכשיו?',[...rows,btn('＋ משתמש חדש',()=>{c();gate(()=>userForm());},'op')]);
 }
 const who_=btn('',picker);who_.id='userBtn';document.querySelector('.top-bar').prepend(who_);
@@ -2359,7 +2383,9 @@ function sym(o,text){
  acts_.append(btn('😀 אימוג׳י',()=>{area.innerHTML='';const i=el('input');i.placeholder='או הקלידו אימוג׳י';i.onchange=()=>set('icon',i.value.trim());
    area.append(i,...'😀 😊 😢 😠 😨 😴 🤒 🤕 ❓ ❗ ✋ 👍 👎 🙏 🤝 💬 🆘 🍎 🍌 🍕 🍞 🍫 🍦 💧 🥤 🚽 🛌 🏠 🏫 🌳 ⚽ 🎨 🎵 📚 💻 📱 🐶 🐱 🚗 🚌 👩 👨 👧 👦 👵 👴 ❤️ ⭐ ☀️ 🌧️'.split(' ').map(e=>btn(e,()=>set('icon',e))));}),
   btn('🖼️ מהגלריה',()=>file()),btn('📷 מצלמה',()=>file(1)),
-  btn('🔎 מאגר הסמלים ARASAAC',async()=>{area.textContent='מחפש...';const ids=await searchSymbolIds(text());area.textContent=ids?.length?'':'לא נמצאו סמלים, או שאין חיבור';(ids||[]).slice(0,24).forEach(id=>{const b=btn('',()=>set('symbolUrl',symbolUrlFor(id)));const i=el('img');i.src=symbolUrlFor(id);i.width=64;b.append(i);area.append(b);});}),
+  btn('🔎 מאגר הסמלים ARASAAC',()=>{area.innerHTML='';const q=el('input'),res=el('div','chips');q.type='search';q.value=text();q.style.cssText='width:100%;font:inherit;padding:8px';
+   const run=async()=>{res.textContent='מחפש...';const ids=await searchSymbolIds(q.value.trim());res.textContent=ids?.length?'':'לא נמצאו סמלים, או שאין חיבור';(ids||[]).slice(0,30).forEach(id=>{const b=el('button','pick'),im=el('img');b.type='button';im.src=symbolUrlFor(id);im.alt='';b.append(im);b.onclick=()=>set('symbolUrl',symbolUrlFor(id));res.append(b);});};
+   q.onkeydown=e=>{if(e.key==='Enter')run();};area.append(q,btn('חיפוש',run),res);run();}),
   btn('🌐 חיפוש באינטרנט',()=>{window.open('https://www.google.com/search?tbm=isch&q='+encodeURIComponent(text()));area.textContent='שומרים את התמונה לגלריה, ואז בוחרים ״מהגלריה״.';}),
   btn('הסרת סמל',()=>set('icon','')));
  paint();d.append(pv,el('b','lbl','בחירת סמל'),acts_,area);return d;
@@ -2391,7 +2417,7 @@ function editOpeners(){
  const grid=el('div','chips'), save=()=>{keep('heAacOpeners_v1',openers);renderOps();paint();};let hiding=false;
  function one(o){const c=win('עריכת ביטוי',(()=>{const x={...o},t=el('input');t.value=x.t;const more=el('textarea');more.style.width='100%';const def=NEXT[o.t]||'';more.value=def;return [t,sym(x,()=>t.value),el('b','lbl','מילים שיוצעו אחרי הביטוי'),more,btn('שמור',()=>{if(more.value!==def)x.next=more.value.replace(/,/g,' ').split(/\s+/).filter(Boolean).join(' ');x.t=t.value.trim()||o.t;delete o.image;delete o.symbolUrl;Object.assign(o,x);c();save();},'save-btn big')];})());}
  function paint(){const {cols,n}=place();grid.innerHTML='';grid.style.cssText='display:grid;gap:6px;grid-template-columns:repeat('+cols+',1fr)';
-  for(let k=0;k<n;k++){const o=openers.find(x=>x.pos===k);const b=el('button','op drag'+(!o?' empty':o.hidden?' off':''),o?show(o.t):'');b.type='button';b.k=k;if(o){b.style.fontSize=localStorage.getItem('heAacOpSize')||'1.2rem';picIn(o,b);
+  for(let k=0;k<n;k++){const o=openers.find(x=>x.pos===k);const b=el('button','op drag'+(!o?' empty':o.hidden?' off':''),o?show(o.t):'');b.type='button';b.k=k;if(o){b.style.fontSize=localStorage.getItem('heAacOpSize')||'1.2rem';opSym(b,o);
    b.onpointerdown=e=>{let moved=false,to=null;
     const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<8)return;moved=true;b.classList.add('dragging');to?.classList.remove('target');to=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.drag');if(to===b)to=null;to?.classList.add('target');};
     const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
@@ -2402,7 +2428,7 @@ function editOpeners(){
    grid.append(b);}}
  const setGrid=(cols,rows)=>{const old=gridCfg().cols;openers.forEach(o=>{const row=Math.floor(o.pos/old),c=o.pos%old;o.pos=c<cols?row*cols+c:undefined;});keep('heAacGrid',{cols,rows});place();save();};
  const hb=btn('הסתרה',()=>{hiding=!hiding;hb.classList.toggle('on',hiding);});
- const tools_=el('div','chips');tools_.append(hb,btn('＋ ביטוי חדש',()=>{const o={t:'ביטוי חדש'};openers.push(o);save();one(o);}));
+ const tools_=el('div','chips');const nb=btn(load('heAacOpNoSym',false)?'להציג עם סמלים':'להציג ללא סמלים',()=>{const v=!load('heAacOpNoSym',false);keep('heAacOpNoSym',v);nb.textContent=v?'להציג עם סמלים':'להציג ללא סמלים';renderOps();paint();});tools_.append(nb,hb,btn('＋ ביטוי חדש',()=>{const o={t:'ביטוי חדש'};openers.push(o);save();one(o);}));
  tools_.append(btn('＋ שורה',()=>{const g=gridCfg();setGrid(g.cols,place().n/g.cols+1);}),btn('－ שורה ריקה',()=>{const g=gridCfg(),rows=place().n/g.cols;if(!openers.some(o=>o.pos>=(rows-1)*g.cols))setGrid(g.cols,rows-1);}));
  const colSeg=el('div','chips');colSeg.append('עמודות:',seg([[1,'1'],[2,'2'],[3,'3']],()=>gridCfg().cols,v=>setGrid(v,gridCfg().rows)));
  paint();win('ביטויים פותחים',[el('div','small-note','גוררים כדי לשנות מקום, לוחצים כדי לערוך.'),grid,tools_,colSeg,seg([['1rem','קטן'],['1.2rem','רגיל'],['1.5rem','גדול']],()=>localStorage.getItem('heAacOpSize')||'1.2rem',v=>{localStorage.setItem('heAacOpSize',v);renderOps();paint();})]);
@@ -2414,16 +2440,16 @@ const mineB=btn('⭐ משפטים שלי',()=>{const s=sents();pop('משפטים
 const paintMine=()=>{mineB.hidden=keepB.hidden=!!load('heAacSentOff',false);};paintMine();
 const off=el('input');off.type='checkbox';off.onchange=()=>{keep('heAacSentOff',off.checked);paintMine();};
 toggle('הסתרת ״משפטים שלי״',off);
-function showHist(){const box=el('div');const paint=()=>{box.innerHTML='';box.append(el('b','','משפטים שמורים'));sents().forEach((t,i)=>box.append(btn(t+'  🗑',()=>{const s=sents();s.splice(i,1);keep('heAacSent_v1',s);paint();},'row')));
-  box.append(el('b','','מה נאמר'));hist().forEach(h=>box.append(el('p','',new Date(h.d).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})+' · '+h.s)));
+function showHist(){const box=el('div');const paint=()=>{box.innerHTML='';sents().forEach((t,i)=>box.append(btn('⭐ '+t+'  🗑',()=>{const s=sents();s.splice(i,1);keep('heAacSent_v1',s);paint();},'row')));
+  hist().forEach(h=>box.append(el('p','',new Date(h.d).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})+' · '+h.s)));
   box.append(btn('מחיקת ההיסטוריה',()=>{const c=win('למחוק את ההיסטוריה?',[btn('כן, למחוק',()=>{keep('heAacHist_v1',[]);c();paint();})]);}));};paint();win('היסטוריית משפטים',[box]);}
 /* full backup: every user, setting and memory */
 const all_=()=>Object.keys(localStorage).filter(k=>/^he(Aac|Users|Prof_)/.test(k));
-const fullOut=btn('שמירת גיבוי מלא (כל המשתמשים)',()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'heAacFull',data:all_().map(k=>[k,localStorage.getItem(k)])})],{type:'application/json'}));a.download='aac-full-backup.json';a.click();});
-const fullIn=btn('שחזור מגיבוי מלא',()=>{const f=el('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{let d;try{d=JSON.parse(await f.files[0].text());}catch(e){}
+const fullOut=btn('שמירת הכל לקובץ',()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'heAacFull',data:all_().map(k=>[k,localStorage.getItem(k)])})],{type:'application/json'}));a.download='aac-full-backup.json';a.click();});
+const fullIn=btn('שחזור הכל מקובץ',()=>{const f=el('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{let d;try{d=JSON.parse(await f.files[0].text());}catch(e){}
  if(d?.app!=='heAacFull')return alert('זה לא קובץ גיבוי מלא');
  const c=win('לשחזר מהגיבוי?',[el('p','','כל מה ששמור במכשיר הזה יוחלף.'),btn('כן, לשחזר',()=>{const old=all_().map(k=>[k,localStorage.getItem(k)]);const put=a=>{all_().forEach(k=>localStorage.removeItem(k));a.forEach(([k,v])=>localStorage.setItem(k,v));};try{put(d.data);location.reload();}catch(e){put(old);alert('אין מספיק מקום בדפדפן');c();}})]);};f.click();});
-back_.append(el('hr'),fullOut,fullIn);
+back_.append(el('hr'),el('h4','','כל האפליקציה, כל המשתמשים'),el('div','small-note','מילים, תמונות, ביטויים, הגדרות, משפטים וזיכרון. להחלפת מכשיר או לגיבוי ביטחון. שחזור מחליף את כל מה שבמכשיר.'),fullOut,fullIn);
 /* grouped, coloured settings menu */
 [['מילים וביטויים','#1e6fd9',[['עריכת המילים','📚'],['הוספת מילה','➕'],['ביטויים פותחים','💬'],['מילים חסומות','🚫'],['סמלים אוטומטיים','🖼️']]],
  ['המשפטים של התלמיד','#2e8b57',[['היסטוריית','🕘'],['הסתרת','⭐']]],
