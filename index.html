@@ -2070,7 +2070,7 @@ button.confirm{background:var(--accent-dark);color:#fff}button.confirm:disabled{
 .drag.target{outline:5px solid #1e6fd9}
 #strip{display:flex;justify-content:center;align-items:center;gap:10px;font-size:.85rem;color:#a85400}#strip .op{font-size:.85rem;padding:3px 10px;border-width:1px}
 .gkb{direction:ltr;padding:4px 0 env(safe-area-inset-bottom)}.gk{display:flex;justify-content:center;gap:3px;margin-bottom:4px}
-.gk button{flex:1;max-width:52px;height:44px;font:inherit;font-size:1.3rem;border:1px solid #999;border-radius:8px;background:#fff;color:#222;padding:0}
+.gk button{flex:1;max-width:110px;height:calc(clamp(46px,7.5vh,82px) * var(--ks,1));font:inherit;font-size:calc(clamp(1.35rem,4vmin,2.4rem) * var(--ks,1));border:1px solid #999;border-radius:8px;background:#fff;color:#222;padding:0}
 .gk button.next{background:#ffd54f;border:3px solid #e8710a;font-weight:700}
 .gkb:not([hidden])~*{}#game .gres{padding-bottom:12px}
 body.practice #stage.kb{border-top:3px solid #e8a45a}
@@ -2548,10 +2548,12 @@ function setupGame(){
  i.onkeydown=e=>{if(e.key==='Enter')add();};
  const lv=el('select','op');[['1','שלב 1: מקלדת עם הדגשת אותיות'],['2','שלב 2: מילה שלמה'],['3','שלב 3: תמונה בלבד']].forEach(([v,t])=>lv.append(new Option(t,v)));lv.onchange=()=>level=+lv.value;
  const start=btn('התחלה',()=>{keep('heGameWords',list);c();game(list,level);},'op confirm');
- const c=pop('אילו מילים מתרגלים?',[i,dl,btn('＋ הוספה',add),chips,lv,start]);paint();
+ const ks=el('select','op');[['0.8','קטנה'],['1','רגילה'],['1.25','גדולה']].forEach(([v,t])=>ks.append(new Option(t,v)));ks.value=load('heGameKb','1');ks.onchange=()=>keep('heGameKb',ks.value);
+ const kl=el('label','','גודל המקלדת: ');kl.append(ks);
+ const c=pop('אילו מילים מתרגלים?',[i,dl,btn('＋ הוספה',add),chips,lv,kl,start]);paint();
 }
 function game(words_,level){
- const box=el('div');box.id='game';const card_=el('div','target'), msg=el('div','gmsg'), input=el('input'), res=el('div','gres'), kb=el('div','gkb');
+ const box=el('div');box.id='game';box.style.setProperty('--ks',load('heGameKb','1'));const card_=el('div','target'), msg=el('div','gmsg'), input=el('input'), res=el('div','gres'), kb=el('div','gkb');
  Object.entries({type:'text',autocomplete:'off',autocorrect:'off',spellcheck:'false',placeholder:'כותבים כאן...'}).forEach(([k,v])=>input.setAttribute(k,v));
  const known=[...new Map([...Object.values(G).flat(),...vocab.map(v=>v.text),...DICT].filter(w=>!w.includes(' ')&&!isBlocked(w)).map(w=>[dupKey(w),w])).values()];
  let queue=[],target,pos,label,timer,busy=false;
