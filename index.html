@@ -2089,6 +2089,7 @@ body.practice #stage.kb{border-top:3px solid #e8a45a}
 #game .target{min-height:clamp(90px,14vh,150px)}#game .target.done{background:#e7f6e3;border:4px solid #2e8b57;border-radius:20px;padding:8px}
 #game .gpic img{width:clamp(90px,18vmin,170px);height:clamp(90px,18vmin,170px)}#game .gpic i{font-size:clamp(70px,14vmin,140px)}
 .ghead{gap:6px}.ghead .op{padding:6px 10px}
+#stage #composer #typeInput,.winbox>#inputPrev{height:var(--th);font-size:calc(var(--th) * .45);box-sizing:border-box}
 </style>
 <script>
 (()=>{
@@ -2108,6 +2109,7 @@ place:'שירותים הביתה חצר כיתה חדר ספרייה מגרש פ
 G.tell+=' אכלתי שתיתי ישנתי קמתי באתי חזרתי נסעתי יצאתי נכנסתי ישבתי רצתי קפצתי ציירתי כתבתי קראתי שרתי רקדתי בניתי הכנתי קניתי מצאתי איבדתי שברתי שפכתי לקחתי נתתי אמרתי שאלתי ביקשתי עזרתי חיכיתי בכיתי צחקתי כעסתי פחדתי נהניתי סיימתי התחלתי למדתי שכחתי זכרתי הפסדתי ניצחתי התקלחתי התלבשתי טיילתי ביקרתי צפיתי רציתי הייתי היה הייתה אכל שתה הלך בא ראה שמע שיחק נפל נתן עשה עשו אמרו לקחו צחקו בכה כעס דחף דחפה הרביצה צעקה לקחה אמרה באה הלכה נפלה';
 G.want+=' אוכל לישון לטייל לשיר לרקוד לבנות להכין לקנות לשאול לספר לשבת לרוץ לקפוץ להתקלח לנסוע לחזור לסיים לעזור';
 G.feel+=' בודד נרגש מאוכזב מקנא נבוך';
+G.things='פיל אריה נמר דוב קוף זברה ג׳ירפה סוס פרה כבשה עז תרנגול ברווז ציפור דג צב נחש עכבר ארנב חמור גמל פרפר נמלה דבורה שמש ירח כוכב ענן גשם פרח עץ ים חול אבן כסא שולחן מיטה חלון דלת מזוודה מטוס רכבת אופניים אוטובוס מכונית אופנוע';
 for(const k in G)G[k]=G[k].split(' ');
 const CTX={'אני רוצה':['want','people','place'],'אני לא רוצה':['want','people','place'],'יש לי בעיה':['problem','want','people'],'אני מרגיש':['feel'],'יש לי שאלה':['q','people'],'אני רוצה לספר מה קרה':['tell','people','place','problem'],'אפשר':['want','place']};
 const NEXT={'לשתות':'מים מיץ שוקו תה חלב','לאכול':'לחם פיצה פסטה תפוח בננה שוקולד','לשחק':'בכדור במחשב בחצר איתך לבד','ללכת':'לשירותים הביתה לחצר לכיתה','כואב':'לי ראש בטן שן רגל יד','את':'אמא אבא'};
@@ -2168,10 +2170,10 @@ function rank(input){
   o.tier=tier;list.push(o);
  }
  if(input.length>=2){const have=new Set(pool().map(o=>dupKey(o.t)));DICT.forEach((t,i)=>{if(have.has(dupKey(t))||isBlocked(t))return;const d=matchDetail(input,t);if(!d||d.tier>2)return;const fits=next.includes(t);list.push({t,g:[],saved:false,miss:false,fix:use.fix[input]===t,group:fits?0:1,tier:d.tier,score:(fits?1000:0)-i/10000});});}
- list.sort((a,b)=>b.fix-a.fix||a.group-b.group||a.tier-b.tier||b.saved-a.saved||b.score-a.score||a.t.length-b.t.length);
+ list.sort((a,b)=>(b.t===input)-(a.t===input)||b.fix-a.fix||a.group-b.group||a.tier-b.tier||b.saved-a.saved||b.score-a.score||a.t.length-b.t.length);
  if(list.some(o=>o.group===0))return list.slice(0,40);
  const top=list.filter(o=>o.saved&&!o.miss).slice(0,4), fresh=list.filter(o=>!o.saved&&!o.miss).slice(0,2);
- const head=[...new Set([...list.filter(o=>o.fix),...top,...fresh])];
+ const head=[...new Set([...list.filter(o=>o.fix||o.t===input),...top,...fresh])];
  return [...head,...list.filter(o=>!head.includes(o))].slice(0,40);
 }
 function picture(t,box){
@@ -2191,7 +2193,7 @@ typeInput.placeholder='כותבים כאן...';
 const tool=(label,fn)=>{const b=el('button','op',label);b.type='button';b.onclick=fn;tools.append(b);return b;};
 const del=tool('⌫ מחק מילה',()=>{const i=(at??words.length)-1;if(i<0)return;words.splice(i,1);at=at===null||i>=words.length?null:i;draw();});
 const all=tool('🔊 להגיד הכל',sayAll);
-const line=el('div');line.id='line';line.append(bar,del);box.prepend(line);del.textContent='⌫';del.title='מחק מילה';del.setAttribute('aria-label','מחק מילה');all.id='sayAll';
+const line=el('div');line.id='line';line.append(del,bar);box.prepend(line);del.textContent='⌫';del.title='מחק מילה';del.setAttribute('aria-label','מחק מילה');all.id='sayAll';
 function drawBar(){
  bar.innerHTML='';
  words.forEach((w,i)=>{const sel=at===i+1;bar.append(card(w.t,'chip'+(sel?' sel':''),show(w.t),()=>{at=sel||i===words.length-1?null:i+1;draw();typeInput.focus();}));if(sel)bar.append(el('span','caret'));});
@@ -2232,7 +2234,8 @@ function drawList(){
  let res=q||(words.length&&!practice())?rank(q):[];
  if(practice()&&res.length>1){res=[...res];const top=res.shift();res.splice(Math.min(1+[...top.t].reduce((n,c)=>n+c.charCodeAt(0),0)%3,res.length),0,top);}
  res.forEach(o=>list.append(card(o.t,'row',show(o.t),()=>addWord(o.t,q))));
- if(q&&!res.some(o=>o.t===q))list.append(card(q,'row','כמו שכתבתי: '+q,()=>addWord(q)));
+ if(q&&!res.some(o=>o.t===q)){const own=card(q,'row','כמו שכתבתי: '+q,()=>addWord(q));
+  const at_=practice()||q.length<2?list.children.length:res.some(o=>o.t.startsWith(q))?1:0;list.insertBefore(own,list.children[at_]||null);}
 }
 function fit(){
  if(!typeInput.value.trim()&&!words.length)open=false;
@@ -2602,6 +2605,13 @@ item('↕️ גובה השורות במסך הגלילה',()=>{const r_=el('inpu
  r_.oninput=()=>{keep('heAacRowH',+r_.value);paintRows();};win('גובה השורות במסך הגלילה',[el('div','small-note','גוררים את המד כדי להקטין או להגדיל.'),r_,prev]);});
 menu.querySelector('.group').append(menu.lastElementChild);
 paintRows();setInterval(paintRows,500);
+function inputH(){return load('heAacInputH',Math.min(screen.width,screen.height)>=700?72:52);}
+const paintInput=()=>document.documentElement.style.setProperty('--th',inputH()+'px');
+item('⌨️ גודל שורת הכתיבה',()=>{const r_=el('input');r_.type='range';r_.min=40;r_.max=120;r_.value=inputH();r_.style.width='100%';
+ const prev=el('input');prev.id='inputPrev';prev.value='כותבים כאן...';prev.readOnly=true;
+ r_.oninput=()=>{keep('heAacInputH',+r_.value);paintInput();};win('גודל שורת הכתיבה',[el('div','small-note','גוררים את המד כדי להקטין או להגדיל.'),r_,prev]);});
+menu.querySelector('.group').append(menu.lastElementChild);
+paintInput();setInterval(paintInput,500);
 applyPractice();
 draw();
 })();
